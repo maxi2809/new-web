@@ -17,9 +17,9 @@
 
   /* Módulos del panel, agrupados por tipo de acceso */
   const MODULES = [
-    { key: "ver-ets", label: "Ver ETs", detail: "Especificaciones técnicas vigentes", icon: "assets/icons/VerETs.svg", section: "et", count: 4 },
-    { key: "ingreso-ensayos", label: "Ingreso de ensayos", detail: "Registrar un nuevo ensayo", icon: "assets/icons/IngresoEnsayo.svg", section: "datos", count: 0 },
-    { key: "ver-ensayos", label: "Ver ensayos", detail: "Resultados y aprobaciones", icon: "assets/icons/verensa.svg", section: "ensayos", count: 3 },
+    { key: "ver-ets", label: "Ver ETs", detail: "Especificaciones técnicas vigentes", icon: "assets/icons/VerETs.svg", section: "et" },
+    { key: "ingreso-ensayos", label: "Ingreso de ensayos", detail: "Registrar un nuevo ensayo", icon: "assets/icons/IngresoEnsayo.svg", section: "datos" },
+    { key: "ver-ensayos", label: "Ver ensayos", detail: "Resultados y aprobaciones", icon: "assets/icons/verensa.svg", section: "ensayos" },
     { key: "nc-planta", label: "NCs de planta/conexión", detail: "3 no conformes por atender", icon: "assets/icons/NCs.svg", section: "nc", count: 3 },
     { key: "auditorias-planta", label: "Auditorías de planta/conexión", detail: "5 auditorías programadas", icon: "assets/icons/Auditorias.svg", section: "auditorias", count: 5 },
     { key: "etf-proveedor", label: "ETF", detail: "8 fichas técnicas registradas", icon: "assets/icons/ETF.svg", section: "etf", count: 8 },
@@ -362,10 +362,6 @@
       if (badge) {
         let value = module.count !== undefined ? module.count : 0;
         if (module.section === "nc") value = ncCount;
-        if (module.key === "ingreso-ensayos") {
-          try { value = JSON.parse(sessionStorage.getItem("web_ensayos") || "[]").length; }
-          catch (e) { value = 0; }
-        }
         badge.textContent = value;
       }
     });
