@@ -17,14 +17,14 @@
 
   /* Módulos del panel, agrupados por tipo de acceso */
   const MODULES = [
-    { key: "ver-ets", label: "Ver ETs", detail: "Especificaciones técnicas vigentes", icon: "assets/icons/VerETs.svg", section: "et" },
-    { key: "ingreso-ensayos", label: "Ingreso de ensayos", detail: "Registrar un nuevo ensayo", icon: "assets/icons/IngresoEnsayo.svg", section: "datos" },
-    { key: "ver-ensayos", label: "Ver ensayos", detail: "Resultados y aprobaciones", icon: "assets/icons/ETF.svg", section: "ensayos" },
+    { key: "ver-ets", label: "Ver ETs", detail: "Especificaciones técnicas vigentes", icon: "assets/icons/VerETs.svg", section: "et", count: 4 },
+    { key: "ingreso-ensayos", label: "Ingreso de ensayos", detail: "Registrar un nuevo ensayo", icon: "assets/icons/IngresoEnsayo.svg", section: "datos", count: 0 },
+    { key: "ver-ensayos", label: "Ver ensayos", detail: "Resultados y aprobaciones", icon: "assets/icons/verensa.svg", section: "ensayos", count: 3 },
     { key: "nc-planta", label: "NCs de planta/conexión", detail: "3 no conformes por atender", icon: "assets/icons/NCs.svg", section: "nc", count: 3 },
     { key: "auditorias-planta", label: "Auditorías de planta/conexión", detail: "5 auditorías programadas", icon: "assets/icons/Auditorias.svg", section: "auditorias", count: 5 },
     { key: "etf-proveedor", label: "ETF", detail: "8 fichas técnicas registradas", icon: "assets/icons/ETF.svg", section: "etf", count: 8 },
     { key: "etpublicadas-proveedor", label: "ETs Publicadas", detail: "10 ETs publicadas", icon: "assets/icons/ETPublicada_1.svg", section: "etpublicadas", count: 10 },
-    { key: "nc-proveedor", label: "NCs", detail: "Registre acciones correctivas", icon: "assets/icons/NCs.svg", section: "nc", count: 3 },
+    { key: "nc-proveedor", label: "NCs", detail: "Registre acciones correctivas", icon: "assets/icons/NCs.svg", section: "nc", count: 2 },
     { key: "coas-solicitados", label: "COAs Solicitados", detail: "4 solicitudes en trámite", icon: "assets/icons/COAs.svg", section: "coas", count: 4 },
     { key: "auditorias-proveedor", label: "Auditorías Proveedores", detail: "2 auditorías en curso", icon: "assets/icons/Auditorias.svg", section: "auditorias", count: 2 }
   ];
@@ -349,16 +349,24 @@
       b.style.order = idx < 0 ? 99 : idx;
     });
     const ncCount = currentAccessType === "proveedor" ? 2 : (currentPlanta.indexOf("Callao") !== -1 ? 5 : 3);
-    document.querySelectorAll(".nav-count").forEach((el) => { el.textContent = ncCount; });
 
     document.querySelectorAll(".wiz-nav-btn").forEach((b) => {
       const section = b.dataset.go === "ingreso" ? "datos" : b.dataset.go;
       const module = MODULES.find((m) => keys.includes(m.key) && m.section === section);
       b.hidden = !module;
       b.style.order = module ? keys.indexOf(module.key) : 99;
-      if (module) {
-        const label = b.querySelector("span");
-        if (label) label.textContent = module.label;
+      if (!module) return;
+      const label = b.querySelector("span");
+      if (label) label.textContent = module.label;
+      const badge = b.querySelector(".nav-count");
+      if (badge) {
+        let value = module.count !== undefined ? module.count : 0;
+        if (module.section === "nc") value = ncCount;
+        if (module.key === "ingreso-ensayos") {
+          try { value = JSON.parse(sessionStorage.getItem("web_ensayos") || "[]").length; }
+          catch (e) { value = 0; }
+        }
+        badge.textContent = value;
       }
     });
   }
