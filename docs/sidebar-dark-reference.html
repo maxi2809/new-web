@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Referencia guardada — Barra lateral oscura</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", sans-serif; background: #eef1f5; padding: 30px; }
+    h1 { font-size: 18px; color: #243746; }
+    p { color: #6b7a8d; font-size: 13px; }
+    .rail {
+      width: 86px; min-height: 520px; background: #0d2340; color: #fff;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 18px 0; border-radius: 16px;
+    }
+    .logo {
+      width: 48px; height: 48px; padding: 5px; border-radius: 12px;
+      background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14);
+      display: grid; place-items: center; margin-bottom: 30px;
+    }
+    .logo img { width: 100%; height: 100%; }
+    .nav { display: flex; flex-direction: column; gap: 12px; }
+    .btn {
+      position: relative; width: 58px; height: 58px; border: none; border-radius: 13px;
+      background: rgba(255,255,255,.08); display: grid; place-items: center; padding: 7px;
+    }
+    .btn img { width: 100%; height: 100%; }
+    .btn.active { background: #169b4c; box-shadow: 0 6px 18px rgba(22,155,76,.45); }
+    .count {
+      position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px;
+      display: grid; place-items: center; border-radius: 999px;
+      background: #e3272d; color: #fff; font-size: 10px; font-weight: 700;
+    }
+    .back {
+      margin-top: auto; width: 58px; height: 48px; border-radius: 13px;
+      background: rgba(255,255,255,.08); border: none; color: #fff; display: grid; place-items: center;
+    }
+    .back svg { width: 24px; height: 24px; fill: currentColor; }
+  </style>
+</head>
+<body>
+  <h1>Referencia guardada — Barra lateral oscura</h1>
+  <p>Este estilo se conserva para usar más adelante. No está aplicado actualmente: el estándar es la barra con degradado verde y etiquetas.</p>
+  <aside class="rail">
+    <div class="logo"><img src="../assets/icons/Logo.svg" alt="" /></div>
+    <nav class="nav">
+      <button class="btn"><img src="../assets/icons/VerETs.svg" alt="" /></button>
+      <button class="btn"><img src="../assets/icons/IngresoEnsayo.svg" alt="" /></button>
+      <button class="btn"><img src="../assets/icons/ETF.svg" alt="" /></button>
+      <button class="btn"><img src="../assets/icons/NCs.svg" alt="" /><span class="count">3</span></button>
+      <button class="btn active"><img src="../assets/icons/Auditorias.svg" alt="" /></button>
+      <button class="btn"><img src="../assets/icons/ETF.svg" alt="" /></button>
+      <button class="btn"><img src="../assets/icons/COAs.svg" alt="" /></button>
+      <button class="btn"><img src="../assets/icons/ETPublicada_1.svg" alt="" /></button>
+    </nav>
+    <button class="back" title="Volver al panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 6-6 6 6 6 1.4-1.4L7.8 13H20v-2H7.8l4.6-4.6L11 6Z"/></svg>
+    </button>
+  </aside>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Web</title>
+  <link rel="stylesheet" href="css/styles.css?v=count1" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- ===================== VISTA LOGIN ===================== -->
+    <section class="view view-login is-active" id="view-login">
+      <div class="login-shell">
+
+        <aside class="login-brand">
+          <div class="brand-center">
+            <div class="brand-logo">
+              <img src="assets/icons/Logo.svg" alt="Logo Druida S.A." />
+            </div>
+            <span class="brand-name">Druida S.A.</span>
+          </div>
+
+          <div class="brand-copy">
+            <span class="brand-kicker">PORTAL WEB</span>
+            <h1>Sistema Integral de Gestión</h1>
+          </div>
+
+          <div class="brand-footer">
+            <span>DRUIDA</span>
+            <span>Versión 1.0.0</span>
+          </div>
+        </aside>
+
+        <main class="login-panel">
+          <div class="login-card">
+            <header class="login-header">
+              <h2>Bienvenido</h2>
+              <p>Ingrese sus credenciales para acceder al sistema</p>
+            </header>
+
+            <form id="login-form" novalidate autocomplete="on">
+              <div class="field" id="field-usuario">
+                <label for="usuario">Usuario</label>
+                <div class="input-wrap">
+                  <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5Z"/></svg>
+                  <input type="text" id="usuario" name="usuario" placeholder="Ingrese su usuario" autocomplete="username" />
+                </div>
+                <p class="field-error" id="error-usuario"></p>
+              </div>
+
+              <div class="field" id="field-password">
+                <label for="password">Contraseña</label>
+                <div class="input-wrap">
+                  <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h-1V6a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2ZM9 6a2 2 0 0 1 4 0v2H9V6Zm3 10a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>
+                  <input type="password" id="password" name="password" placeholder="Ingrese su contraseña" autocomplete="current-password" />
+                  <button type="button" class="toggle-password" id="toggle-password" aria-label="Mostrar contraseña">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-5 0-9 4.5-10 7 1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+                  </button>
+                </div>
+                <p class="field-error" id="error-password"></p>
+              </div>
+
+              <div class="field" id="field-planta">
+                <label for="planta">Planta/Conexión/Proveedor</label>
+                <div class="select-wrap">
+                  <select id="planta" name="planta">
+                    <option value="">Seleccione una opción</option>
+                    <option value="planta-lima">Planta Lima</option>
+                    <option value="planta-callao">Planta Callao</option>
+                    <option value="conexion-spac">Conexión SPAC</option>
+                    <option value="proveedor-druida">Proveedor Druida</option>
+                  </select>
+                </div>
+                <p class="field-error" id="error-planta"></p>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block" id="btn-login">Ingresar al sistema</button>
+
+              <div class="form-row login-links">
+                <button type="button" class="link-btn" id="olvidar-pass">¿Olvidó su contraseña?</button>
+                <button type="button" class="link-btn subtle" id="toggle-demo">Credenciales de demostración</button>
+              </div>
+
+              <div class="demo-box" id="demo-box" hidden>
+                <div class="demo-options">
+                  <button type="button" class="demo-option" data-user="admin" data-pass="admin123">
+                    <b>admin</b><span>admin123</span>
+                  </button>
+                  <button type="button" class="demo-option" data-user="auditor" data-pass="auditor123">
+                    <b>auditor</b><span>auditor123</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- ===================== VISTA PANEL ===================== -->
+    <section class="view view-dashboard" id="view-dashboard">
+      <aside class="dash-side">
+        <div class="dash-logo">
+          <div class="dash-logo-tile" id="dash-home" role="button" tabindex="0" title="Ir al inicio"><img src="assets/icons/Logo.svg" alt="Logo Druida" /></div>
+          <span>Druida</span>
+        </div>
+
+        <div class="dash-user">
+          <span>Usuario <b id="dash-user-name">XFG</b></span>
+          <span>Planta <b id="dash-planta">0001</b></span>
+        </div>
+
+        <button class="dash-logout" id="logout-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5V3Zm7.6 4.6L16.2 9l3 3H9v2h10.2l-3 3 1.4 1.4L22 12l-4.4-4.4Z"/></svg>
+          Cerrar sesión
+        </button>
+      </aside>
+
+      <main class="dash-main">
+        <h1>Sistema Integral de Gestión</h1>
+        <div class="module-grid" id="module-grid"></div>
+      </main>
+    </section>
+
+    <!-- ===================== VISTAS ===================== -->
+    <section class="view view-audit" id="view-audit">
+      <aside class="wiz-side" aria-label="Menú de secciones">
+        <div class="wiz-logo">
+          <div class="wiz-logo-tile" id="audit-home" role="button" tabindex="0" title="Ir al inicio"><img src="assets/icons/Logo.svg" alt="Logo Druida" /></div>
+          <span>Usuario <b id="audit-side-user">XFG</b></span>
+          <span>Planta <b id="audit-side-planta">0001</b></span>
+        </div>
+        <nav class="wiz-nav" aria-label="Módulos">
+          <button type="button" class="wiz-nav-btn" data-go="et"><img src="assets/icons/VerETs.svg" alt="" /><span>Ver ETs</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="ingreso"><img src="assets/icons/IngresoEnsayo.svg" alt="" /><span>Ingreso de ensayos</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="ensayos"><img src="assets/icons/ETF.svg" alt="" /><span>Ver ensayos</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="nc"><img src="assets/icons/NCs.svg" alt="" /><span>NCs</span><i class="nav-count">3</i></button>
+          <button type="button" class="wiz-nav-btn" data-go="auditorias"><img src="assets/icons/Auditorias.svg" alt="" /><span>Auditorías</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="etf"><img src="assets/icons/ETF.svg" alt="" /><span>ETF</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="coas"><img src="assets/icons/COAs.svg" alt="" /><span>COAs</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="etpublicadas"><img src="assets/icons/ETPublicada_1.svg" alt="" /><span>ETs Publicadas</span></button>
+        </nav>
+        <button type="button" class="wiz-logout" id="audit-side-logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5V3Zm7.6 4.6L16.2 9l3 3H9v2h10.2l-3 3 1.4 1.4L22 12l-4.4-4.4Z"/></svg>
+          Cerrar sesión
+        </button>
+      </aside>
+
+      <div class="audit-body">
+        <header class="audit-topbar">
+          <div class="audit-heading">
+            <span class="audit-code" id="audit-code">AUD-2026-001</span>
+            <h1 id="section-title">ET PUBLICADAS</h1>
+          </div>
+          <div class="topbar-right">
+            <div class="user-chip">
+              <span class="avatar" id="audit-avatar">A</span>
+              <span class="user-meta"><b id="audit-user"></b><small id="audit-role"></small></span>
+            </div>
+            <button class="btn btn-ghost" id="audit-logout">Cerrar sesión</button>
+          </div>
+        </header>
+        <main class="audit-content" id="section-content"></main>
+      </div>
+    </section>
+
+    <!-- ===================== INGRESO DE ENSAYO (3 pasos) ===================== -->
+    <section class="view view-ingreso" id="view-ingreso">
+      <aside class="wiz-side">
+        <div class="wiz-logo">
+          <div class="wiz-logo-tile" id="wiz-home" role="button" tabindex="0" title="Ir al inicio"><img src="assets/icons/Logo.svg" alt="Logo Druida" /></div>
+          <span>Usuario <b id="wiz-user">XFG</b></span>
+          <span>Planta <b id="wiz-planta">0001</b></span>
+        </div>
+        <nav class="wiz-nav" aria-label="Módulos">
+          <button type="button" class="wiz-nav-btn" data-go="et"><img src="assets/icons/VerETs.svg" alt="" /><span>Ver ETs</span></button>
+          <button type="button" class="wiz-nav-btn is-active" data-go="ingreso"><img src="assets/icons/IngresoEnsayo.svg" alt="" /><span>Ingreso de Ensayo</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="ensayos"><img src="assets/icons/ETF.svg" alt="" /><span>Ver ensayos</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="nc"><img src="assets/icons/NCs.svg" alt="" /><span>NCs</span><i class="nav-count">3</i></button>
+          <button type="button" class="wiz-nav-btn" data-go="auditorias"><img src="assets/icons/Auditorias.svg" alt="" /><span>BPM</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="etf"><img src="assets/icons/ETF.svg" alt="" /><span>Ver ETF</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="coas"><img src="assets/icons/COAs.svg" alt="" /><span>COAs</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="etpublicadas"><img src="assets/icons/ETPublicada_1.svg" alt="" /><span>ET Publicadas</span></button>
+        </nav>
+        <button type="button" class="wiz-logout" id="wiz-logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5V3Zm7.6 4.6L16.2 9l3 3H9v2h10.2l-3 3 1.4 1.4L22 12l-4.4-4.4Z"/></svg>
+          Cerrar sesión
+        </button>
+      </aside>
+
+      <main class="wiz-main">
+        <div class="wiz-progress" id="wiz-progress">
+          <span class="is-active">1</span><i></i><span>2</span><i></i><span>3</span>
+        </div>
+
+        <!-- Paso 1 -->
+        <div class="wiz-step is-active" id="wiz-step-1">
+          <h1>Ingresar Ensayos</h1>
+          <p class="wiz-subtitle">Paso 1 de 3 · Selección de producto</p>
+          <div class="wiz-search">
+            <select id="w-field"><option value="codigo">Código de producto</option><option value="nombre">Nombre de producto</option></select>
+            <select id="w-cond"><option value="contiene">con</option><option value="igual">igual a</option></select>
+            <input type="search" id="w-query" placeholder="Buscar producto" />
+            <button type="button" class="wiz-search-btn" id="w-search-btn" aria-label="Buscar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.2 12.6l4.6 4.6 1.4-1.4-4.6-4.6A7 7 0 0 0 10 3Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg>
+            </button>
+          </div>
+          <table class="wiz-table" id="w-products-table" hidden>
+            <thead><tr><th>Código de producto</th><th>Nombre de producto</th><th>Versión n°</th><th></th></tr></thead>
+            <tbody id="w-products"></tbody>
+          </table>
+          <div class="wiz-selects" id="w-selects" hidden>
+            <label>Etapa de Proceso<select id="w-etapa"><option value="">Seleccione</option><option>Recepción</option><option>Producción</option><option>Control de calidad</option></select></label>
+            <label>Fuente de Datos<select id="w-fuente"><option value="">Seleccione</option><option>Pepe</option><option>Manual</option><option>SPAC</option></select></label>
+            <label>Protocolo de ensayo<select id="w-protocolo"><option value="">Seleccione</option><option>Control REC</option><option>Control Lote</option><option>Control Cliente</option></select></label>
+          </div>
+          <div class="wiz-actions"><button type="button" class="btn btn-primary" id="w-continuar" disabled>Continuar</button></div>
+        </div>
+
+        <!-- Paso 2 -->
+        <div class="wiz-step" id="wiz-step-2">
+          <h1>Ingresar Ensayo</h1>
+          <p class="wiz-subtitle">Paso 2 de 3 · Identificadores y resultados</p>
+          <div class="wiz-banner" id="w-banner"></div>
+          <h2>Identificadores del ensayo</h2>
+          <div class="wiz-grid2">
+            <label>Lote *<input id="w-lote" placeholder="Ingrese el lote" /></label>
+            <label>Fecha de Recepción *<input id="w-fecha" type="date" /></label>
+          </div>
+          <h2>Características</h2>
+          <ul class="wiz-bullets"><li><b>Resistencia</b></li></ul>
+          <p class="wiz-hint">Registre los tres valores de resistencia en newtons (N).</p>
+          <div class="wiz-grid3">
+            <label>Resistencia 1 *<span class="suffix-input"><input id="w-r1" type="number" step="0.01" /><i>N</i></span></label>
+            <label>Resistencia 2 *<span class="suffix-input"><input id="w-r2" type="number" step="0.01" /><i>N</i></span></label>
+            <label>Resistencia 3 *<span class="suffix-input"><input id="w-r3" type="number" step="0.01" /><i>N</i></span></label>
+          </div>
+          <div class="wiz-grid2 wiz-dim">
+            <label>Alto<span class="suffix-input"><input id="w-alto" type="number" step="0.01" placeholder="13.5" /><i>mm</i></span></label>
+            <label>Diámetro<span class="suffix-input"><input id="w-diametro" type="number" step="0.01" placeholder="5.3" /><i>mm</i></span></label>
+          </div>
+          <div class="wiz-actions">
+            <button type="button" class="btn btn-outline" id="w-volver-2">Volver</button>
+            <button type="button" class="btn btn-primary" id="w-revisar">Revisar resumen</button>
+          </div>
+        </div>
+
+        <!-- Paso 3 -->
+        <div class="wiz-step" id="wiz-step-3">
+          <h1>Resumen del ensayo</h1>
+          <p class="wiz-subtitle">Paso 3 de 3 · Revisión y confirmación</p>
+          <div class="wiz-banner" id="w-resumen-banner"></div>
+          <h2>Identificadores del ensayo</h2>
+          <div class="wiz-grid2" id="w-resumen-ids"></div>
+          <h2>Resistencia medida en fuerza</h2>
+          <div class="wiz-grid4" id="w-resumen-res"></div>
+          <p class="wiz-promo" id="w-promo"></p>
+          <h2>Características dimensionales</h2>
+          <div class="wiz-grid2" id="w-resumen-dim"></div>
+          <div class="wiz-actions">
+            <button type="button" class="btn btn-outline" id="w-volver-3">Volver</button>
+            <button type="button" class="btn btn-primary" id="w-confirmar">Confirmar ensayo</button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ===================== EJECUCIÓN DE AUDITORÍA ===================== -->
+    <section class="view view-audit-run" id="view-audit-run">
+      <aside class="wiz-side" aria-label="Menú de secciones">
+        <div class="wiz-logo">
+          <div class="wiz-logo-tile" id="run-home" role="button" tabindex="0" title="Ir al inicio"><img src="assets/icons/Logo.svg" alt="Logo Druida" /></div>
+          <span>Usuario <b id="run-side-user">XFG</b></span>
+          <span>Planta <b id="run-side-planta">0001</b></span>
+        </div>
+        <nav class="wiz-nav" aria-label="Módulos">
+          <button type="button" class="wiz-nav-btn" data-go="et"><img src="assets/icons/VerETs.svg" alt="" /><span>Ver ETs</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="ingreso"><img src="assets/icons/IngresoEnsayo.svg" alt="" /><span>Ingreso de ensayos</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="ensayos"><img src="assets/icons/ETF.svg" alt="" /><span>Ver ensayos</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="nc"><img src="assets/icons/NCs.svg" alt="" /><span>NCs</span><i class="nav-count">3</i></button>
+          <button type="button" class="wiz-nav-btn is-active" data-go="auditorias"><img src="assets/icons/Auditorias.svg" alt="" /><span>Auditorías</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="etf"><img src="assets/icons/ETF.svg" alt="" /><span>ETF</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="coas"><img src="assets/icons/COAs.svg" alt="" /><span>COAs</span></button>
+          <button type="button" class="wiz-nav-btn" data-go="etpublicadas"><img src="assets/icons/ETPublicada_1.svg" alt="" /><span>ETs Publicadas</span></button>
+        </nav>
+        <button type="button" class="wiz-logout" id="run-logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5V3Zm7.6 4.6L16.2 9l3 3H9v2h10.2l-3 3 1.4 1.4L22 12l-4.4-4.4Z"/></svg>
+          Cerrar sesión
+        </button>
+      </aside>
+
+      <main class="wiz-main" id="audit-run-content"></main>
+    </section>
+
+  </div>
+
+  <!-- Modal reutilizable (alta, edición y confirmación) -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <header class="modal-head">
+        <h2 id="modal-title"></h2>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Cerrar">&times;</button>
+      </header>
+      <div class="modal-body" id="modal-body"></div>
+      <footer class="modal-foot" id="modal-foot"></footer>
+    </div>
+  </div>
+
+  <div class="download-overlay" id="download-overlay" hidden>
+    <div class="download-box">
+      <div class="download-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10l4-4 1.4 1.4L11 17 5.6 10.4 7 9l4 4V3h1Zm-7 16h14v2H5v-2Z"/></svg>
+      </div>
+      <b id="download-title">Descargando…</b>
+      <span id="download-percent">0%</span>
+      <div class="download-bar"><i id="download-bar"></i></div>
+      <small>Preparando el documento PDF</small>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/app.js?v=count1"></script>
+</body>
+</html>
