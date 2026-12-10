@@ -111,14 +111,20 @@
       label: "NO CONFORMES",
       title: "Registro de no conformes",
       desc: "Controle, clasifique y dé seguimiento a las no conformidades detectadas durante la auditoría.",
-      kpi: ["No conformes", "Cerrados", "Abiertos"],
-      status: { ok: "Cerrado", warn: "En seguimiento", info: "En análisis", bad: "Crítico" },
-      columns: ["Código", "Descripción", "Área", "Fecha", "Estado"],
+      kpi: ["No conformes", "Cerradas", "Pendientes"],
+      status: {
+        pendiente: { label: "Pendiente", cls: "warn" },
+        cerrada: { label: "Cerrada", cls: "ok" },
+        esperando: { label: "Esperando verificación", cls: "info" },
+        verificada: { label: "Verificada", cls: "ok" }
+      },
+      columns: ["Código", "Descripción", "Área", "Fecha", "Estado", "Cantidad"],
       rows: [
-        ["NC-2026-023", "Desviación en temperatura de almacén", "Almacén", "07/03/2026", "ok"],
-        ["NC-2026-024", "Falta de calibración de balanza", "Laboratorio", "11/03/2026", "bad"],
-        ["NC-2026-025", "Registro incompleto de limpieza", "Producción", "16/03/2026", "warn"],
-        ["NC-2026-026", "Etiquetado incorrecto de muestras", "Laboratorio", "21/03/2026", "info"]
+        ["NC-2026-023", "Desviación en temperatura de almacén", "Almacén", "07/03/2026", "pendiente", 120],
+        ["NC-2026-024", "Falta de calibración de balanza", "Laboratorio", "11/03/2026", "pendiente", 80],
+        ["NC-2026-025", "Registro incompleto de limpieza", "Producción", "16/03/2026", "esperando", 200],
+        ["NC-2026-026", "Etiquetado incorrecto de muestras", "Laboratorio", "21/03/2026", "verificada", 50],
+        ["NC-2026-027", "Sobrepeso en lote de despacho", "Logística", "25/03/2026", "cerrada", 30]
       ]
     },
     datos: {
@@ -1282,11 +1288,46 @@
     selectSection("auditorias");
   }
 
+  const NC_STATES = [
+    { key: "pendiente", label: "Pendiente", icon: "fa-hourglass-half.svg" },
+    { key: "cerrada", label: "Cerradas", icon: "fa-lock.svg" },
+    { key: "esperando", label: "Esperando Verificación", icon: "fa-circle-half-stroke.svg" },
+    { key: "verificada", label: "Verificadas", icon: "fa-circle-check.svg" }
+  ];
+  const NC_DISPOSITIONS = [
+    { key: "aprobado2da", label: "Aprobado en 2da instancia", icon: "fa-check-double.svg" },
+    { key: "rechazada", label: "Rechazada", icon: "fa-xmark.svg" },
+    { key: "reprocesar", label: "Reprocesar", icon: "fa-arrow-rotate-right.svg" },
+    { key: "decomisar", label: "Decomisar", icon: "fa-box-archive.svg" },
+    { key: "donar", label: "Donar", icon: "fa-hand-holding-heart.svg" }
+  ];
+  let ncTab = "pendiente";
+  let ncSelected = -1;
+
+  function ncStatuses() {
+    try { return JSON.parse(sessionStorage.getItem("web_nc_estados") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function ncStatus(code) {
+    return ncStatuses()[code] || (SECTIONS.nc.rows.find((r) => r[0] === code) || [])[4] || "pendiente";
+  }
+  function setNcStatus(code, status) {
+    const all = ncStatuses();
+    all[code] = status;
+    sessionStorage.setItem("web_nc_estados", JSON.stringify(all));
+  }
+  function ncDispositions() {
+    try { return JSON.parse(sessionStorage.getItem("web_nc_disposiciones") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function ncRowsFor(state) {
+    return SECTIONS.nc.rows.filter((r) => ncStatus(r[0]) === state);
+  }
+
   function renderNC() {
     const rows = SECTIONS.nc.rows;
     const isProvider = currentAccessType === "proveedor";
     const saved = JSON.parse(sessionStorage.getItem("web_nc_acciones") || "[]");
-    const savedCodes = saved.map((s) => s.code);
 
     /* Gráfico + línea de tendencia (para ambos casos) */
     const counts = {};
@@ -1312,79 +1353,146 @@
         <div class="chart-legend"><span class="legend-bars"></span> NC por fecha <span class="legend-line"></span> Tendencia</div>
       </div>`;
 
-    /* Pendientes */
-    const pending = isProvider ? rows.filter((r) => savedCodes.indexOf(r[0]) === -1) : rows.filter((r) => r[4] !== "ok");
-    const pendientes = `
-      <div class="panel" style="margin-top:20px">
-        <div class="panel-head"><h3>Pendientes</h3><p>${pending.length} registros</p></div>
-        <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Área</th><th>Fecha</th></tr></thead><tbody>
-        ${pending.length ? pending.map((r, i) => `<tr${isProvider ? ` class="nc-row" data-nc="${i}"` : ""}><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("") : `<tr><td colspan="4" class="empty-cell">No hay NC pendientes.</td></tr>`}
-        </tbody></table></div>
-      </div>`;
+    const ncTable = (list, selectable, extraHead, extraCell) => `
+      <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Área</th><th>Fecha</th><th>Cantidad</th><th>Estado</th>${extraHead || ""}</tr></thead><tbody>
+      ${list.length ? list.map((r, i) => {
+        const st = SECTIONS.nc.status[ncStatus(r[0])] || { label: ncStatus(r[0]), cls: "info" };
+        return `<tr${selectable ? ` class="nc-row" data-nc="${i}"` : ""}><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[5]} und</td><td><span class="badge ${st.cls}">${esc(st.label)}</span></td>${extraCell ? extraCell(r) : ""}</tr>`;
+      }).join("") : `<tr><td colspan="${extraHead ? 7 : 6}" class="empty-cell">No hay NC en este estado.</td></tr>`}
+      </tbody></table></div>`;
 
-    /* Acción correctiva (solo proveedor) */
-    const actionPanel = isProvider ? `
+    const dispositionPanel = `
       <div class="panel" style="margin-top:20px">
-        <div class="panel-head"><h3>Acción correctiva</h3><p id="nc-selected">Seleccione un NC pendiente en la tabla anterior</p></div>
-        <div class="nc-form" id="nc-form" hidden>
-          <label for="nc-accion">Acción correctiva</label>
-          <textarea id="nc-accion" placeholder="Describa la acción correctiva a realizar"></textarea>
-          <label for="nc-archivo">Adjuntar archivo</label>
-          <input type="file" id="nc-archivo" />
-          <div class="nc-form-actions">
-            <button type="button" class="btn btn-ghost" id="nc-guardar">Guardar</button>
-            <button type="button" class="btn btn-primary" id="nc-enviar">Enviar tratamiento</button>
+        <div class="panel-head"><h3>Disposición de cantidades</h3><p id="nc-selected">Seleccione una NC pendiente en la tabla anterior</p></div>
+        <div id="nc-disposition" hidden>
+          <div class="nc-total">Cantidad total: <b id="nc-total">0</b> und &nbsp;·&nbsp; Restante: <b id="nc-restante">0</b> und</div>
+          <div class="disp-grid">
+            ${NC_DISPOSITIONS.map((d) => `<label class="disp-item"><img src="assets/icons/${d.icon}" alt="" /><span>${esc(d.label)}</span><input type="number" min="0" data-disp="${d.key}" placeholder="0" /></label>`).join("")}
+          </div>
+          <div class="nc-form" style="padding-top:16px">
+            <label for="nc-accion">Acción correctiva</label>
+            <textarea id="nc-accion" placeholder="Describa la acción correctiva a realizar"></textarea>
+            <label for="nc-archivo">Adjuntar archivo</label>
+            <input type="file" id="nc-archivo" />
+            <div class="nc-form-actions">
+              <button type="button" class="btn btn-ghost" id="nc-guardar">Guardar</button>
+              <button type="button" class="btn btn-primary" id="nc-enviar">Enviar a verificación</button>
+            </div>
           </div>
         </div>
-      </div>` : "";
-
-    /* NC Tratadas */
-    const treated = isProvider
-      ? saved.map((s) => [s.code, s.action, s.file || "—", s.date])
-      : rows.filter((r) => r[4] === "ok").map((r) => [r[0], r[1], r[2], r[3]]);
-    const treatedHead = isProvider
-      ? ["Código", "Acción correctiva", "Archivo", "Fecha"]
-      : ["Código", "Descripción", "Área", "Fecha"];
-    const tratadas = `
-      <div class="panel" style="margin-top:20px">
-        <div class="panel-head"><h3>NC Tratadas</h3><p>${treated.length} registros</p></div>
-        <div class="table-wrap"><table><thead><tr>${treatedHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>
-        ${treated.length ? treated.map((r) => `<tr>${r.map((c, i) => `<td>${i === 0 ? "<b>" + esc(c) + "</b>" : esc(c)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="4" class="empty-cell">Aún no hay NC tratadas.</td></tr>`}
-        </tbody></table></div>
       </div>`;
 
-    $("section-content").innerHTML = `
-      <div class="section-head"><h2>No conformes de ${esc(isProvider ? "proveedor" : (currentPlanta || "la planta/conexión"))}</h2><p>Evolución, pendientes y NC tratadas.</p></div>
-      ${chart}${pendientes}${actionPanel}${tratadas}`;
+    const renderTab = () => {
+      document.querySelectorAll(".nc-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === ncTab));
+      const list = ncRowsFor(ncTab);
+      let html = ncTable(list, isProvider && ncTab === "pendiente");
 
-    if (!isProvider) return;
-    let selected = -1;
-    document.querySelectorAll(".nc-row").forEach((el) => {
-      el.addEventListener("click", () => {
-        selected = Number(el.dataset.nc);
-        document.querySelectorAll(".nc-row").forEach((x) => x.classList.toggle("is-active", x === el));
-        $("nc-selected").textContent = pending[selected][0] + " — " + pending[selected][1];
-        $("nc-form").hidden = false;
-        $("nc-accion").value = "";
-        $("nc-archivo").value = "";
+      if (ncTab === "pendiente" && isProvider) html += dispositionPanel;
+
+      if (ncTab === "esperando") {
+        html = ncTable(list, false, "<th>Acción</th>", (r) => `<td><button type="button" class="btn btn-outline" data-verify="${esc(r[0])}">Verificar</button></td>`);
+      }
+
+      if (ncTab === "verificada") {
+        const treated = saved.map((s) => [s.code, s.action, s.file || "—", s.date]);
+        html += `<div class="panel" style="margin-top:20px">
+          <div class="panel-head"><h3>NC Tratadas</h3><p>${treated.length} registros</p></div>
+          <div class="table-wrap"><table><thead><tr><th>Código</th><th>Acción correctiva</th><th>Archivo</th><th>Fecha</th></tr></thead><tbody>
+          ${treated.length ? treated.map((r) => `<tr>${r.map((c, i) => `<td>${i === 0 ? "<b>" + esc(c) + "</b>" : esc(c)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="4" class="empty-cell">Aún no hay NC verificadas.</td></tr>`}
+          </tbody></table></div>
+        </div>`;
+      }
+
+      $("nc-tab-content").innerHTML = html;
+      ncSelected = -1;
+
+      if (ncTab !== "pendiente" || !isProvider) {
+        document.querySelectorAll("[data-verify]").forEach((b) => {
+          b.addEventListener("click", () => {
+            setNcStatus(b.dataset.verify, "verificada");
+            const all = JSON.parse(sessionStorage.getItem("web_nc_acciones") || "[]");
+            const item = all.find((s) => s.code === b.dataset.verify);
+            if (item) item.estado = "Verificada";
+            sessionStorage.setItem("web_nc_acciones", JSON.stringify(all));
+            toast("NC verificada: " + b.dataset.verify + ".");
+            renderNC();
+          });
+        });
+        return;
+      }
+
+      const pending = list;
+      const computeRestante = () => {
+        const total = Number($("nc-total").textContent) || 0;
+        let sum = 0;
+        document.querySelectorAll("[data-disp]").forEach((i) => { sum += Number(i.value) || 0; });
+        const rest = $("nc-restante");
+        rest.textContent = total - sum;
+        rest.classList.toggle("negative", total - sum < 0);
+      };
+      document.querySelectorAll("[data-disp]").forEach((i) => i.addEventListener("input", computeRestante));
+
+      document.querySelectorAll(".nc-row").forEach((el) => {
+        el.addEventListener("click", () => {
+          ncSelected = Number(el.dataset.nc);
+          document.querySelectorAll(".nc-row").forEach((x) => x.classList.toggle("is-active", x === el));
+          const r = pending[ncSelected];
+          $("nc-selected").textContent = r[0] + " — " + r[1];
+          $("nc-total").textContent = r[5];
+          $("nc-disposition").hidden = false;
+          const existing = ncDispositions()[r[0]] || {};
+          document.querySelectorAll("[data-disp]").forEach((i) => { i.value = existing[i.dataset.disp] || ""; });
+          $("nc-accion").value = "";
+          $("nc-archivo").value = "";
+          computeRestante();
+        });
       });
-    });
-    const persistNC = (enviar) => {
-      if (selected < 0) { toast("Seleccione un NC pendiente.", true); return; }
-      const action = $("nc-accion").value.trim();
-      if (!action) { toast("Ingrese la acción correctiva.", true); return; }
-      saved.push({
-        code: pending[selected][0], action,
-        file: $("nc-archivo").files[0] ? $("nc-archivo").files[0].name : "",
-        date: new Date().toLocaleDateString("es-ES"),
-        estado: enviar ? "Enviado" : "Guardado"
-      });
-      sessionStorage.setItem("web_nc_acciones", JSON.stringify(saved));
-      toast(enviar ? "Tratamiento enviado para " + pending[selected][0] + "." : "Acción guardada para " + pending[selected][0] + ".");
-      renderNC();
+
+      const persist = (enviar) => {
+        if (ncSelected < 0) { toast("Seleccione una NC pendiente.", true); return; }
+        const r = pending[ncSelected];
+        const action = $("nc-accion").value.trim();
+        if (!action) { toast("Ingrese la acción correctiva.", true); return; }
+        const cantidades = {};
+        let sum = 0;
+        document.querySelectorAll("[data-disp]").forEach((i) => {
+          cantidades[i.dataset.disp] = Number(i.value) || 0;
+          sum += Number(i.value) || 0;
+        });
+        if (sum > Number(r[5])) { toast("Las cantidades superan el total de la NC.", true); return; }
+        saved.push({
+          code: r[0], action,
+          file: $("nc-archivo").files[0] ? $("nc-archivo").files[0].name : "",
+          date: new Date().toLocaleDateString("es-ES"),
+          estado: enviar ? "Esperando verificación" : "Guardado",
+          cantidades
+        });
+        sessionStorage.setItem("web_nc_acciones", JSON.stringify(saved));
+        const allDisp = ncDispositions();
+        allDisp[r[0]] = cantidades;
+        sessionStorage.setItem("web_nc_disposiciones", JSON.stringify(allDisp));
+        if (enviar) setNcStatus(r[0], "esperando");
+        toast(enviar ? "NC enviada a verificación: " + r[0] + "." : "Disposición guardada para " + r[0] + ".");
+        renderNC();
+      };
+      $("nc-guardar").addEventListener("click", () => persist(false));
+      $("nc-enviar").addEventListener("click", () => persist(true));
     };
-    $("nc-guardar").addEventListener("click", () => persistNC(false));
-    $("nc-enviar").addEventListener("click", () => persistNC(true));
+
+    $("section-content").innerHTML = `
+      <div class="section-head"><h2>No conformes de ${esc(isProvider ? "proveedor" : (currentPlanta || "la planta/conexión"))}</h2><p>Evolución y seguimiento de las no conformidades.</p></div>
+      ${chart}
+      <div class="nc-tabs">
+        ${NC_STATES.map((st) => {
+          const count = ncRowsFor(st.key).length;
+          return `<button type="button" class="nc-tab${ncTab === st.key ? " is-active" : ""}" data-tab="${st.key}">
+            <img src="assets/icons/${st.icon}" alt="" />${esc(st.label)} <b>${count}</b></button>`;
+        }).join("")}
+      </div>
+      <div class="panel" id="nc-tab-content"></div>`;
+
+    document.querySelectorAll(".nc-tab").forEach((b) => b.addEventListener("click", () => { ncTab = b.dataset.tab; renderTab(); }));
+    renderTab();
   }
 
   /* ---------- Asistente Ingreso de Ensayo (3 pasos) ---------- */
