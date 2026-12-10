@@ -722,6 +722,86 @@ th.sortable.desc::after { content: " ↓"; opacity: 1; color: var(--green); }
 #dash-home:hover, #rail-home:hover, #wiz-home:hover { opacity: .85; transform: scale(1.05); }
 #dash-home:focus-visible, #rail-home:focus-visible, #wiz-home:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
+/* ============================================================
+   ADAPTACIÓN TABLET / PC / MÓVIL
+   ============================================================ */
+@media (min-width: 1101px) {
+  .dash-main, .wiz-main, .audit-content { max-width: 1400px; }
+  .module-grid { gap: 30px 36px; }
+}
+
+@media (max-width: 1100px) {
+  .dash-side { width: 220px; padding: 30px 16px 24px; }
+  .dash-logo-tile { width: 120px; height: 120px; }
+  .dash-logo span { font-size: 21px; }
+  .dash-user { margin-top: 70px; font-size: 13px; }
+  .dash-main { padding: 34px 26px 60px; }
+  .wiz-side { width: 180px; padding: 22px 10px 20px; }
+  .wiz-logo-tile { width: 78px; height: 78px; }
+  .wiz-logo span { font-size: 12px; }
+  .wiz-nav-btn { padding: 7px; gap: 7px; font-size: 11px; }
+  .wiz-nav-btn img { width: 28px; height: 28px; }
+  .wiz-main { padding: 24px 28px 50px; }
+  .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+  .module-icon, .module-btn.wide .module-icon { height: 110px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .audit-content { padding: 26px 24px 50px; }
+  .data-form, .wiz-grid3, .wiz-grid4 { grid-template-columns: repeat(2, 1fr); }
+  .question { grid-template-columns: 1fr 150px 110px; gap: 10px; }
+  .disp-grid { grid-template-columns: repeat(2, 1fr); }
+  .nc-form-row { grid-template-columns: 1fr; }
+  .nc-chart { height: 170px; }
+}
+
+@media (max-width: 700px) {
+  .view-dashboard.is-active, .view-audit.is-active,
+  .view-ingreso.is-active, .view-audit-run.is-active { flex-direction: column; }
+
+  .dash-side, .wiz-side {
+    width: 100%; min-height: 0; flex-direction: row; align-items: center;
+    gap: 10px; padding: 10px 14px; overflow-x: auto;
+  }
+  .dash-logo, .wiz-logo { flex-direction: row; align-items: center; gap: 8px; }
+  .dash-logo-tile, .wiz-logo-tile { width: 42px; height: 42px; border-radius: 12px; padding: 5px; flex: none; }
+  .dash-logo span, .wiz-logo span, .dash-user { display: none; }
+  .dash-logout, .wiz-logout { margin: 0 0 0 auto; width: auto; flex: none; padding: 8px 10px; font-size: 11px; }
+  .wiz-nav { flex-direction: row; flex: 1; margin-top: 0; gap: 4px; }
+  .wiz-nav-btn { width: auto; flex: none; padding: 6px 8px; }
+  .wiz-nav-btn img { width: 24px; height: 24px; }
+  .wiz-nav-btn span { font-size: 10px; white-space: nowrap; }
+  .wiz-nav-btn .nav-count { top: -4px; right: -2px; min-width: 15px; height: 15px; font-size: 9px; }
+
+  .dash-main, .wiz-main, .audit-content { padding: 20px 16px 40px; width: 100%; }
+  .dash-main h1, .audit-run-head h1, .wiz-step h1 { font-size: 22px; }
+  .module-grid { grid-template-columns: 1fr; gap: 20px; }
+  .module-icon, .module-btn.wide .module-icon { height: 96px; }
+  .module-btn.wide { grid-column: span 1; }
+
+  .filters-bar { flex-direction: column; align-items: stretch; }
+  .filters-bar .search-wrap, .filters-bar select { width: 100%; }
+  .date-field { justify-content: space-between; }
+  .wiz-grid2, .wiz-grid3, .wiz-grid4, .data-form, .disp-grid, .wiz-selects label { grid-template-columns: 1fr; }
+  .wiz-selects label { display: flex; flex-direction: column; gap: 5px; }
+  .question { grid-template-columns: 1fr; gap: 8px; }
+  .question .evidence { justify-content: flex-start; }
+  .audit-run-head { flex-direction: column; align-items: flex-start; }
+  .run-progress-label { flex-direction: column; gap: 4px; }
+  .kpis { grid-template-columns: 1fr; }
+  .audit-tabs, .nc-tabs, .range-presets { gap: 6px; }
+  .nc-tab, .audit-tab, .range-presets button { padding: 7px 10px; font-size: 11px; }
+  .nc-chart { height: 150px; gap: 8px; padding: 14px 10px 0; }
+  .pyramid-row.level1 { width: 70%; }
+  .pyramid-row.level2 { width: 90%; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-wrap table { min-width: 620px; }
+  .modal { margin: 12px; }
+  .toast { left: 12px; right: 12px; bottom: 12px; }
+  .login-brand { min-height: 190px; padding: 22px 18px; }
+  .brand-logo { width: 92px; height: 92px; border-radius: 22px; padding: 14px; }
+  .brand-name { font-size: 22px; }
+  .brand-copy h1 { font-size: 26px; }
+}
+
 @media print {
   .app, .rail, .topbar, .audit-topbar, .table-toolbar, .modal-backdrop, .toast, .kpis, .download-overlay { display: none !important; }
   .audit-content { padding: 0; }
