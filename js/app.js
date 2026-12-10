@@ -43,15 +43,14 @@
     et: {
       label: "VER ETs",
       title: "Especificaciones técnicas",
-      desc: "Consulte los ensayos publicados, su fecha de emisión y el estado de aprobación de la auditoría.",
-      kpi: ["Total de registros", "Publicados", "Pendientes"],
-      status: { ok: "Publicado", warn: "Por publicar", info: "En revisión" },
-      columns: ["Código", "Ensayo / Muestra", "Fecha", "Responsable", "Estado"],
+      desc: "Busque una ET por código o producto y descargue su PDF.",
+      kpi: ["Total de registros", "Vigentes", "Por vencer"],
+      columns: ["Código", "Producto", "Vigente desde", "Responsable", "Versión"],
       rows: [
-        ["ET-2026-0142", "Resistencia a la tracción — Lote A", "12/03/2026", "M. Rojas", "ok"],
-        ["ET-2026-0143", "Determinación de humedad — Lote B", "15/03/2026", "C. Vargas", "ok"],
-        ["ET-2026-0144", "Análisis granulométrico — Lote C", "18/03/2026", "M. Rojas", "info"],
-        ["ET-2026-0145", "Ensayo de compresión — Lote D", "22/03/2026", "J. Paredes", "warn"]
+        ["ET-2026-0142", "Lata Aluminio x 350ml — Lote A", "12/03/2026", "M. Rojas", "v4"],
+        ["ET-2026-0143", "Harina de trigo — Lote B", "15/03/2026", "C. Vargas", "v3"],
+        ["ET-2026-0144", "Aceite de oliva — Lote C", "18/03/2026", "M. Rojas", "v2"],
+        ["ET-2026-0145", "Café verde — Lote D", "22/03/2026", "J. Paredes", "v1"]
       ]
     },
     etpublicadas: {
@@ -678,7 +677,7 @@
           <span class="result-count" id="et-count">Realice una búsqueda</span>
         </div>
         <div class="table-wrap">
-          <table><thead><tr><th>Código</th><th>Ensayo / Muestra</th><th>Fecha</th><th>Responsable</th><th>Estado</th><th></th></tr></thead>
+          <table><thead><tr><th>Código</th><th>Producto</th><th>Vigente desde</th><th>Responsable</th><th>Versión</th><th></th></tr></thead>
           <tbody id="et-rows"><tr><td colspan="6" class="empty-cell">No hay resultados. Realice una búsqueda.</td></tr></tbody></table>
         </div>
       </div>`;
@@ -687,12 +686,10 @@
       const q = $("et-q").value.trim().toLowerCase();
       const rows = SECTIONS.et.rows.filter((r) => !q || r.slice(0, 2).join(" ").toLowerCase().includes(q));
       $("et-count").textContent = rows.length + " ET encontradas";
-      $("et-rows").innerHTML = rows.length ? rows.map((r) => {
-        const st = STATUS[r[4]] || STATUS.info;
-        return `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td>
-          <td><span class="badge ${st.cls}">${esc(s.status[r[4]] || st.label)}</span></td>
-          <td><button type="button" class="btn-download" data-pdf="${esc(r[0])}"><img src="assets/icons/fa-file-arrow-down.svg" alt="" /> Descargar PDF</button></td></tr>`;
-      }).join("") : `<tr><td colspan="6" class="empty-cell">No se encontraron ET.</td></tr>`;
+      $("et-rows").innerHTML = rows.length ? rows.map((r) => `
+        <tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td>
+          <td>${esc(r[4])}</td>
+          <td><button type="button" class="btn-download" data-pdf="${esc(r[0])}" title="Descargar PDF" aria-label="Descargar PDF de ${esc(r[0])}"><img src="assets/icons/fa-file-arrow-down.svg" alt="" /></button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-cell">No se encontraron ET.</td></tr>`;
       document.querySelectorAll("[data-pdf]").forEach((b) => b.addEventListener("click", () => downloadPdf(b.dataset.pdf)));
     };
     $("et-search").addEventListener("click", search);
@@ -1391,7 +1388,7 @@
       b.addEventListener("click", () => {
         wizard.product = list[Number(b.dataset.product)];
         $("w-selects").hidden = false;
-        $("w-continuar").disabled = false;
+        updateContinuar();
         toast("Producto seleccionado: " + wizard.product.code + ".");
       });
     });
@@ -1424,10 +1421,17 @@
       wizardCard("Alto", d.alto ? d.alto + " mm" : "") + wizardCard("Diámetro", d.diametro ? d.diametro + " mm" : "");
   }
 
+  function updateContinuar() {
+    const ready = !!(wizard.product && $("w-etapa").value && $("w-fuente").value && $("w-protocolo").value);
+    const btn = $("w-continuar");
+    btn.hidden = !ready;
+    btn.disabled = !ready;
+  }
+
   function openWizard() {
     wizard = { step: 1, product: null, data: {} };
     $("w-selects").hidden = true;
-    $("w-continuar").disabled = true;
+    updateContinuar();
     $("w-products-table").hidden = true;
     $("w-products").innerHTML = "";
     $("w-query").value = "";
@@ -1440,8 +1444,12 @@
 
   $("w-search-btn").addEventListener("click", renderProducts);
   $("w-query").addEventListener("input", renderProducts);
+  ["w-etapa", "w-fuente", "w-protocolo"].forEach((id) => $(id).addEventListener("change", updateContinuar));
   $("w-continuar").addEventListener("click", () => {
-    if (!wizard.product) { toast("Seleccione un producto para continuar.", true); return; }
+    if (!wizard.product || !$("w-etapa").value || !$("w-fuente").value || !$("w-protocolo").value) {
+      toast("Complete producto, etapa, fuente y protocolo.", true);
+      return;
+    }
     wizard.data = {
       lote: $("w-lote").value.trim(),
       fecha: $("w-fecha").value,
