@@ -1385,9 +1385,9 @@
     const renderTab = () => {
       document.querySelectorAll(".nc-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === ncTab));
       const list = ncRowsFor(ncTab);
-      let html = ncTable(list, isProvider && ncTab === "pendiente");
+      let html = ncTable(list, ncTab === "pendiente");
 
-      if (ncTab === "pendiente" && isProvider) html += dispositionPanel;
+      if (ncTab === "pendiente") html += dispositionPanel;
 
       if (ncTab === "esperando") {
         html = ncTable(list, false, "<th>Acción</th>", (r) => `<td><button type="button" class="btn btn-outline" data-verify="${esc(r[0])}">Verificar</button></td>`);
@@ -1406,7 +1406,7 @@
       $("nc-tab-content").innerHTML = html;
       ncSelected = -1;
 
-      if (ncTab !== "pendiente" || !isProvider) {
+      if (ncTab !== "pendiente") {
         document.querySelectorAll("[data-verify]").forEach((b) => {
           b.addEventListener("click", () => {
             setNcStatus(b.dataset.verify, "verificada");
