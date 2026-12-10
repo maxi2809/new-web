@@ -703,17 +703,51 @@
   }
   const isoDate = (d) => d.toISOString().slice(0, 10);
 
+  const ENSAYO_VIEWS = {
+    "vensa-001": {
+      label: "VENSA-001 - DATOS DE PROCESO",
+      columns: ["Cod Prod.", "Fecha Ensa", "Usuario", "Temp Cocinador", "Vacío", "Presión", "Humedad"],
+      dateIndex: 1,
+      rows: [
+        ["LATAX350", "12/03/2026", "M. Rojas", "82 °C", "-0,6 bar", "1,2 bar", "12,4 %"],
+        ["PET500", "15/03/2026", "C. Vargas", "85 °C", "-0,5 bar", "1,3 bar", "11,8 %"],
+        ["CAJA12", "18/03/2026", "S. Ríos", "80 °C", "-0,7 bar", "1,1 bar", "13,1 %"],
+        ["LATAX350", "22/03/2026", "J. Paredes", "84 °C", "-0,6 bar", "1,2 bar", "12,0 %"],
+        ["PET500", "26/03/2026", "M. Rojas", "83 °C", "-0,5 bar", "1,4 bar", "12,6 %"]
+      ]
+    },
+    "vesa-002": {
+      label: "VESA-002 - CONTROL DE PESO NETO",
+      columns: ["Estado", "Num ensa", "Usuario", "Fecha ensa", "Lote", "Destino", "Peso Neto"],
+      dateIndex: 3,
+      rows: [
+        ["Conforme", "ENS-2041", "M. Rojas", "11/03/2026", "L-101", "Lima", "350 ml"],
+        ["Conforme", "ENS-2042", "C. Vargas", "14/03/2026", "L-102", "Callao", "355 ml"],
+        ["No conforme", "ENS-2043", "S. Ríos", "17/03/2026", "L-103", "Arequipa", "342 ml"],
+        ["Conforme", "ENS-2044", "J. Paredes", "21/03/2026", "L-104", "Lima", "351 ml"],
+        ["Conforme", "ENS-2045", "M. Rojas", "25/03/2026", "L-105", "Trujillo", "348 ml"]
+      ]
+    }
+  };
+
   function renderVerEnsayos() {
+    const resetGrid = () => {
+      const v = ENSAYO_VIEWS[$("ens-view").value];
+      $("ens-head").innerHTML = v.columns.map((c) => `<th>${esc(c)}</th>`).join("");
+      $("ens-rows").innerHTML = `<tr><td colspan="${v.columns.length}" class="empty-cell">Realice una consulta para ver los ensayos.</td></tr>`;
+    };
+
     $("section-content").innerHTML = `
-      <div class="section-head"><h2>Consulta de ensayos</h2><p>Filtre por código, producto y rango de fechas.</p></div>
+      <div class="section-head"><h2>Consulta de ensayos</h2><p>Seleccione una vista personalizada y filtre por rango de fechas.</p></div>
       <div class="panel">
         <div class="filters-bar">
           <div class="search-wrap">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.2 12.6l4.6 4.6 1.4-1.4-4.6-4.6A7 7 0 0 0 10 3Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg>
-            <input type="search" id="ens-q" placeholder="Código o producto" />
+            <select id="ens-view" aria-label="Vista personalizada">
+              ${Object.keys(ENSAYO_VIEWS).map((k) => `<option value="${k}">${esc(ENSAYO_VIEWS[k].label)}</option>`).join("")}
+            </select>
           </div>
-          <input type="date" id="ens-from" aria-label="Desde" />
-          <input type="date" id="ens-to" aria-label="Hasta" />
+          <label class="date-field">Desde <input type="date" id="ens-from" /></label>
+          <label class="date-field">Hasta <input type="date" id="ens-to" /></label>
           <div class="range-presets">
             <button type="button" data-range="hoy">Hoy</button>
             <button type="button" data-range="ayer">Ayer</button>
@@ -723,14 +757,14 @@
             <button type="button" data-range="esteano">Este año</button>
           </div>
           <button type="button" class="btn btn-primary" id="ens-query">Consultar</button>
-          <button type="button" class="btn btn-ghost" id="ens-new">Nuevo</button>
-          <span class="result-count" id="ens-count">Sin consultar</span>
         </div>
         <div class="table-wrap">
-          <table><thead><tr><th>Código</th><th>Producto / Lote</th><th>Fecha</th><th>Responsable</th><th>Estado</th></tr></thead>
-          <tbody id="ens-rows"><tr><td colspan="5" class="empty-cell">Realice una consulta para ver los ensayos.</td></tr></tbody></table>
+          <table><thead><tr id="ens-head"></tr></thead><tbody id="ens-rows"></tbody></table>
         </div>
       </div>`;
+
+    resetGrid();
+    $("ens-view").addEventListener("change", resetGrid);
 
     document.querySelectorAll("[data-range]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -749,21 +783,22 @@
     });
 
     $("ens-query").addEventListener("click", () => {
-      const q = $("ens-q").value.trim().toLowerCase();
+      const viewKey = $("ens-view").value;
+      const v = ENSAYO_VIEWS[viewKey];
       const from = $("ens-from").value ? new Date($("ens-from").value + "T00:00:00") : null;
       const to = $("ens-to").value ? new Date($("ens-to").value + "T23:59:59") : null;
-      const rows = SECTIONS.ensayos.rows.filter((r) => {
-        const d = parseDate(r[2]);
-        return (!q || r.slice(0, 2).join(" ").toLowerCase().includes(q)) &&
-          (!from || (d && d >= from)) && (!to || (d && d <= to));
+      const rows = v.rows.filter((r) => {
+        const d = parseDate(r[v.dateIndex]);
+        return (!from || (d && d >= from)) && (!to || (d && d <= to));
       });
-      $("ens-count").textContent = rows.length + " ensayos encontrados";
-      $("ens-rows").innerHTML = rows.length ? rows.map((r) => {
-        const st = STATUS[r[4]] || STATUS.info;
-        return `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td><span class="badge ${st.cls}">${esc(SECTIONS.ensayos.status[r[4]] || st.label)}</span></td></tr>`;
-      }).join("") : `<tr><td colspan="5" class="empty-cell">No se encontraron ensayos con esos filtros.</td></tr>`;
+      $("ens-rows").innerHTML = rows.length ? rows.map((r) => `
+        <tr>${r.map((cell, i) => {
+          if (i === 0 && viewKey === "vesa-002") {
+            return `<td><span class="badge ${cell === "No conforme" ? "bad" : "ok"}">${esc(cell)}</span></td>`;
+          }
+          return `<td>${esc(cell)}</td>`;
+        }).join("")}</tr>`).join("") : `<tr><td colspan="${v.columns.length}" class="empty-cell">No se encontraron ensayos con esos filtros.</td></tr>`;
     });
-    $("ens-new").addEventListener("click", openWizard);
   }
 
   let auditTab = "programadas";
