@@ -899,12 +899,46 @@
   function totalQuestions() { return activeCategories.reduce((n, c) => n + c.questions.length, 0); }
   function answeredCount() { return Object.values(runAnswers).filter((a) => a && a.result).length; }
 
+  function scoreOf(result) {
+    if (!result || result === "na") return null;
+    if (is5S()) { const v = Number(result); return isNaN(v) ? null : v; }
+    if (result === "ok") return 100;
+    if (result === "obs") return 50;
+    if (result === "nc") return 0;
+    return null;
+  }
+
+  function categoryStats(ci) {
+    const qs = activeCategories[ci].questions.map((_, qi) => runAnswers[ci + "-" + qi] || {});
+    const answered = qs.filter((a) => a.result && a.result !== "na").length;
+    const scores = qs.map((a) => scoreOf(a.result)).filter((v) => v !== null);
+    const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+    return { answered, total: qs.length, avg };
+  }
+
+  function overallEstimate() {
+    const avgs = activeCategories.map((_, ci) => categoryStats(ci).avg).filter((v) => v !== null);
+    return avgs.length ? Math.round(avgs.reduce((a, b) => a + b, 0) / avgs.length) : null;
+  }
+
+  function updateCategoryMetas() {
+    document.querySelectorAll(".cat-card").forEach((card) => {
+      const meta = card.querySelector(".cat-meta");
+      if (!meta) return;
+      const st = categoryStats(Number(card.dataset.cat));
+      meta.textContent = `${st.answered}/${st.total} respondidas · ${st.avg === null ? "—" : st.avg + "%"}`;
+    });
+  }
+
   function updateProgress() {
     const text = $("run-progress-text");
     if (!text) return;
     const n = answeredCount(), total = totalQuestions();
     text.textContent = `${n} de ${total} preguntas respondidas`;
     $("run-progress-bar").style.width = (total ? (n / total) * 100 : 0) + "%";
+    const estimate = overallEstimate();
+    $("run-estimate-value").textContent = estimate === null ? "—" : estimate + "%";
+    updateCategoryMetas();
   }
 
   function validateRun() {
@@ -938,13 +972,23 @@
         <button type="button" class="btn btn-outline" id="run-pdf">Descargar PDF</button>
       </div>
       <div class="run-progress">
-        <div class="run-progress-label"><span id="run-progress-text"></span></div>
+        <div class="run-progress-label">
+          <span>Aproximación de la auditoría: <b id="run-estimate-value">—</b> <small>(promedio por categoría)</small></span>
+          <span id="run-progress-text"></span>
+        </div>
         <div class="run-progress-bar"><i id="run-progress-bar"></i></div>
       </div>
       <div class="panel">
-        ${activeCategories.map((cat, ci) => `
-          <div class="cat-card">
-            <div class="cat-title">${esc(cat.name)}</div>
+        ${activeCategories.map((cat, ci) => {
+          const st = categoryStats(ci);
+          const collapsed = st.total > 0 && st.answered === st.total;
+          return `<div class="cat-card${collapsed ? " is-collapsed" : ""}" data-cat="${ci}">
+            <button type="button" class="cat-head" data-toggle="${ci}" aria-expanded="${!collapsed}">
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5H7Z"/></svg>
+              <span class="cat-name">${esc(cat.name)}</span>
+              <span class="cat-meta"></span>
+            </button>
+            <div class="cat-questions">
             ${cat.questions.map((q, qi) => {
               const key = ci + "-" + qi;
               const a = answers(key);
@@ -970,7 +1014,9 @@
                 </div>
               </div>`;
             }).join("")}
-          </div>`).join("")}
+            </div>
+          </div>`;
+        }).join("")}
         <div class="general-obs">
           <label for="run-general">Observaciones generales</label>
           <textarea id="run-general" placeholder="Observaciones generales de la auditoría...">${esc(runAnswers._general || "")}</textarea>
@@ -983,6 +1029,13 @@
       </div>`;
 
     updateProgress();
+    document.querySelectorAll(".cat-head").forEach((head) => {
+      head.addEventListener("click", () => {
+        const card = head.closest(".cat-card");
+        const collapsed = card.classList.toggle("is-collapsed");
+        head.setAttribute("aria-expanded", String(!collapsed));
+      });
+    });
     const bind = (attr, prop, event) => {
       document.querySelectorAll(`[data-${attr}]`).forEach((el) => el.addEventListener(event, () => {
         const key = el.dataset[attr];
