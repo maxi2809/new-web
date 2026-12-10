@@ -890,6 +890,9 @@
     ok: "Conforme", nc: "No conforme", obs: "Observación", na: "No aplica",
     76: "Insatisfactorio (76)", 86: "Bueno (86)", 96: "Muy bueno (96)", 100: "Excelente (100)"
   };
+  const THUMB_DOWN = `<svg class="thumb-icon bad" viewBox="0 0 24 24" aria-label="Por debajo de lo aceptable"><path d="M22 4h-9a2 2 0 0 0-2 2v6c0 1.1.9 2 2 2h2.6l-1 5.3a2 2 0 0 0 1 2.3l1.4.8a2 2 0 0 0 2.4-.4l4.7-5.5A2 2 0 0 0 22 15V4Zm-2 11-4.7 5.5-1.4-.8 1-5.3H11V6h9v9ZM2 4h6v12H2V4Z"/></svg>`;
+  const THUMB_UP = `<svg class="thumb-icon ok" viewBox="0 0 24 24" aria-label="Conforme"><path d="M2 20h6V8H2v12Zm20-9a2 2 0 0 0-2-2h-6.2l.9-4.3A2 2 0 0 0 12.8 2L12 2.4a2 2 0 0 0-1 2.3L12 10H8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h11.5a2 2 0 0 0 2-1.6l1.3-7A2 2 0 0 0 22 11Z"/></svg>`;
+  const resultIcon = (result) => isNc(result) ? THUMB_DOWN : (isOk(result) ? THUMB_UP : "");
 
   const is5S = () => !!(currentRunAudit && currentRunAudit[0].indexOf("028") !== -1);
   const isOk = (r) => is5S() ? ["86", "96", "100"].indexOf(r) !== -1 : r === "ok";
@@ -995,7 +998,7 @@
               const needsNote = a.result && !isOk(a.result);
               const needsNc = isNc(a.result) && !is5S();
               return `<div class="question${needsNote ? " needs-note" : ""}${needsNc ? " needs-nc" : ""}">
-                <div class="question-text"><b>PREGUNTA ${qi + 1}</b>${esc(q.text)}<small class="criteria"><b>Criterio:</b> ${esc(q.criteria)}</small></div>
+                <div class="question-text"><b>PREGUNTA ${qi + 1}</b>${esc(q.text)} <span class="result-marker">${resultIcon(a.result)}</span><small class="criteria"><b>Criterio:</b> ${esc(q.criteria)}</small></div>
                 <select data-result="${key}">${options.map(([v, l]) => `<option value="${v}"${a.result === v ? " selected" : ""}>${l}</option>`).join("")}</select>
                 <div class="evidence">
                   <button type="button" class="evidence-btn" data-capture="${key}" title="Capturar evidencia">
@@ -1050,6 +1053,8 @@
       const card = el.closest(".question");
       card.classList.toggle("needs-note", el.value !== "" && el.value !== "ok");
       card.classList.toggle("needs-nc", isNc(el.value) && !is5S());
+      const marker = card.querySelector(".result-marker");
+      if (marker) marker.innerHTML = resultIcon(el.value);
       updateProgress();
     }));
     bind("note", "note", "input");
@@ -1108,7 +1113,7 @@
 
     const detail = activeCategories.map((cat, ci) => cat.questions.map((q, qi) => {
       const a = runAnswers[ci + "-" + qi] || {};
-      return `<tr><td>${esc(cat.name)}</td><td>${esc(q.text)}</td><td>${esc(RESULT_LABELS[a.result] || "—")}</td>
+      return `<tr><td>${esc(cat.name)}</td><td>${esc(q.text)}</td><td>${resultIcon(a.result)} ${esc(RESULT_LABELS[a.result] || "—")}</td>
         <td>${esc(a.note || "—")}</td><td>${isNc(a.result) && !is5S() ? esc(a.severity || "") + " · " + esc(a.action || "") : "—"}</td>
         <td>${a.photo ? "Sí" : "No"}</td></tr>`;
     }).join("")).join("");
@@ -1156,23 +1161,26 @@
     const nc = Object.values(runAnswers).filter((a) => a && isNc(a.result)).length;
     const na = Object.values(runAnswers).filter((a) => a && isNa(a.result)).length;
     const applicable = total - na;
+    const pct = applicable ? Math.round((ok / applicable) * 100) : 0;
 
-    const categories = activeCategories.map((cat, ci) => `
-      <div class="rep-block">
+    const categories = activeCategories.map((cat, ci) => {
+      const questions = cat.questions.map((q, qi) => ({ q, qi, a: runAnswers[ci + "-" + qi] || {} }))
+        .filter((x) => !isNa(x.a.result));
+      if (!questions.length) return "";
+      return `<div class="rep-block">
         <h3>${esc(cat.name)}</h3>
-        ${cat.questions.map((q, qi) => {
-          const a = runAnswers[ci + "-" + qi] || {};
-          return `<div class="rep-q">
+        ${questions.map(({ q, qi, a }) => `
+          <div class="rep-q">
             <div class="rep-q-title">${qi + 1}. ${esc(q.text)}</div>
-            <div class="rep-q-result">Resultado: <b>${esc(RESULT_LABELS[a.result] || "—")}</b></div>
+            <div class="rep-q-result">${resultIcon(a.result)} Resultado: <b>${esc(RESULT_LABELS[a.result] || "—")}</b></div>
             ${a.note ? `<div class="rep-q-note">Observación: ${esc(a.note)}</div>` : ""}
             <div class="rep-evidence">
               <span>Evidencia</span>
               ${a.photo ? `<img src="${a.photo}" alt="Evidencia" />` : `<div class="rep-evidence-space"></div>`}
             </div>
-          </div>`;
-        }).join("")}
-      </div>`).join("");
+          </div>`).join("")}
+      </div>`;
+    }).join("");
 
     const actions = [];
     activeCategories.forEach((cat, ci) => cat.questions.forEach((q, qi) => {
@@ -1194,17 +1202,21 @@
       ? `Firma Auditado: ______________________ &nbsp;&nbsp; Firma Auditor: ______________________`
       : `Firma del auditor: ______________________ &nbsp;&nbsp; Responsable del área: ______________________`;
 
-    return `<h1>Informe final de auditoría ${esc(row[0])}</h1>
+    return `<div class="rep-header">
+        <img class="rep-logo" src="assets/icons/Logo.svg" alt="Druida S.A." />
+        <div class="rep-heading">
+          <h1>Informe final de auditoría ${esc(row[0])}</h1>
+          <p>Druida S.A. · Sistema Integral de Gestión</p>
+        </div>
+        <div class="rep-score"><b>${pct}%</b><span>Cumplimiento final</span></div>
+      </div>
       <div class="rep-meta">
         <p><b>Alcance:</b> ${esc(row[1])}</p>
         <p><b>Fecha:</b> ${esc(row[2])}</p>
         <p><b>Responsable auditor:</b> ${esc(row[3])}</p>
         ${is5S() ? `<p><b>Equipo:</b> Líder: ______________________ &nbsp; Integrante: ______________________ &nbsp; Acompañantes: ______________________</p>` : ""}
       </div>
-      <div class="rep-block"><h3>Informe final</h3>
-        <p>Se revisaron ${total} preguntas distribuidas en ${activeCategories.length} categorías (${applicable} aplicables, ${na} no aplica). Resultados: ${ok} conformes y ${nc} no conformes (${applicable ? Math.round((ok / applicable) * 100) : 0}% de cumplimiento sobre preguntas aplicables).</p>
-      </div>
-      <div class="rep-block"><h3>Detalle de categorías, preguntas y resultados</h3>${categories}</div>
+      <div class="rep-block"><h2>Detalle de categorías, preguntas y resultados</h2>${categories}</div>
       ${actionsBlock}
       <p class="report-sign">${signatures}</p>`;
   }
