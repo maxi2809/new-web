@@ -531,6 +531,9 @@ th.sortable.desc::after { content: " ↓"; opacity: 1; color: var(--green); }
 .suffix-input { position: relative; display: block; }
 .suffix-input input { padding-right: 42px; }
 .suffix-input i { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-style: normal; color: #5b7f96; font-weight: 700; }
+.limit-line { font-size: 10px; color: #9aa8b7; font-weight: 400; }
+.limit-error { font-size: 10px; color: #d93a3a; font-weight: 700; min-height: 12px; }
+.wiz-step input.out-of-range { border-color: #d93a3a; color: #d93a3a; background: #fff6f6; box-shadow: 0 0 0 3px rgba(217, 58, 58, .1); }
 .wiz-dim { margin-top: 22px; }
 .wiz-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 34px; }
 .wiz-actions .btn { border-radius: 999px; padding: 11px 24px; }

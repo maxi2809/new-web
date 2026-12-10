@@ -1394,6 +1394,44 @@
     { code: "CAJA12", name: "Caja cartón x 12 und", version: 1 }
   ];
   let wizard = { step: 1, product: null, data: {} };
+  const ENSAYO_LIMITS = {
+    "w-r1": { min: 8, max: 11 },
+    "w-r2": { min: 8, max: 11 },
+    "w-r3": { min: 8, max: 11 },
+    "w-alto": { min: 13, max: 14 },
+    "w-diametro": { min: 5, max: 5.5 }
+  };
+
+  function checkLimit(id) {
+    const input = $(id), limit = ENSAYO_LIMITS[id];
+    if (!input || !limit) return false;
+    const raw = input.value.trim().replace(",", ".");
+    const value = raw === "" ? null : Number(raw);
+    const invalid = value !== null && (isNaN(value) || value < limit.min || value > limit.max);
+    input.classList.toggle("out-of-range", invalid);
+    const msg = document.querySelector(`[data-limit-error="${id}"]`);
+    if (msg) msg.textContent = invalid ? "No conforme: fuera de los límites." : "";
+    return invalid;
+  }
+
+  function outOfRangeFields() {
+    return Object.keys(ENSAYO_LIMITS).filter((id) => {
+      const raw = $(id).value.trim().replace(",", ".");
+      if (raw === "") return false;
+      const value = Number(raw);
+      const l = ENSAYO_LIMITS[id];
+      return isNaN(value) || value < l.min || value > l.max;
+    });
+  }
+
+  function showAlert(title, message) {
+    $("modal-title").textContent = title;
+    $("modal-body").innerHTML = message;
+    $("modal-foot").innerHTML = `<button type="button" class="btn btn-danger" id="alert-accept">Aceptar</button>`;
+    $("modal-backdrop").hidden = false;
+    $("alert-accept").focus();
+    $("alert-accept").addEventListener("click", () => { $("modal-backdrop").hidden = true; });
+  }
 
   function setWizardStep(n) {
     wizard.step = n;
@@ -1470,7 +1508,11 @@
     $("w-products-table").hidden = true;
     $("w-products").innerHTML = "";
     $("w-query").value = "";
-    ["w-lote", "w-fecha", "w-r1", "w-r2", "w-r3", "w-alto", "w-diametro"].forEach((id) => { $(id).value = ""; });
+    ["w-lote", "w-fecha", "w-r1", "w-r2", "w-r3", "w-alto", "w-diametro"].forEach((id) => {
+      $(id).value = "";
+      $(id).classList.remove("out-of-range");
+    });
+    document.querySelectorAll(".limit-error").forEach((el) => { el.textContent = ""; });
     renderProducts();
     setWizardStep(1);
     document.querySelectorAll(".wiz-nav-btn[data-go]").forEach((b) => b.classList.toggle("is-active", b.dataset.go === "ingreso"));
@@ -1480,6 +1522,7 @@
   $("w-search-btn").addEventListener("click", renderProducts);
   $("w-query").addEventListener("input", renderProducts);
   ["w-etapa", "w-fuente", "w-protocolo"].forEach((id) => $(id).addEventListener("change", updateContinuar));
+  Object.keys(ENSAYO_LIMITS).forEach((id) => $(id).addEventListener("input", () => checkLimit(id)));
   $("w-continuar").addEventListener("click", () => {
     if (!wizard.product || !$("w-etapa").value || !$("w-fuente").value || !$("w-protocolo").value) {
       toast("Complete producto, etapa, fuente y protocolo.", true);
@@ -1509,9 +1552,23 @@
   $("w-volver-3").addEventListener("click", () => setWizardStep(2));
   $("w-confirmar").addEventListener("click", () => {
     const saved = JSON.parse(sessionStorage.getItem("web_ensayos") || "[]");
-    saved.push({ producto: wizard.product.code, fecha: new Date().toISOString(), datos: wizard.data });
+    const invalid = outOfRangeFields();
+    const ncCode = invalid.length ? "NC-2026-" + String(100 + saved.length + 1).padStart(3, "0") : null;
+    saved.push({
+      producto: wizard.product.code,
+      fecha: new Date().toISOString(),
+      datos: wizard.data,
+      nc: ncCode
+    });
     sessionStorage.setItem("web_ensayos", JSON.stringify(saved));
-    toast("Ensayo registrado correctamente. Puede ingresar otro.");
+    if (invalid.length) {
+      const campos = invalid.map((id) => id.replace("w-", "")).join(", ");
+      showAlert("Ensayo No conforme",
+        `<p>El ensayo <b>${esc(wizard.product.code)}</b> resulta <b>No conforme</b> por no cumplir con los límites aceptables (${esc(campos)}).</p>
+         <p>Se generó la no conformidad <b>${esc(ncCode)}</b>.</p>`);
+    } else {
+      toast("Ensayo registrado correctamente. Puede ingresar otro.");
+    }
     openWizard();
   });
   document.querySelectorAll(".wiz-nav-btn").forEach((b) => {

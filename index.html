@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal Web</title>
-  <link rel="stylesheet" href="css/styles.css?v=ens1" />
+  <link rel="stylesheet" href="css/styles.css?v=ensayo1" />
 </head>
 <body>
   <div class="app">
@@ -232,13 +232,13 @@
           <ul class="wiz-bullets"><li><b>Resistencia</b></li></ul>
           <p class="wiz-hint">Registre los tres valores de resistencia en newtons (N).</p>
           <div class="wiz-grid3">
-            <label>Resistencia 1 *<span class="suffix-input"><input id="w-r1" type="number" step="0.01" /><i>N</i></span></label>
-            <label>Resistencia 2 *<span class="suffix-input"><input id="w-r2" type="number" step="0.01" /><i>N</i></span></label>
-            <label>Resistencia 3 *<span class="suffix-input"><input id="w-r3" type="number" step="0.01" /><i>N</i></span></label>
+            <label>Resistencia 1 *<span class="suffix-input"><input id="w-r1" type="number" step="0.01" /><i>N</i></span><small class="limit-line">Rango aceptable: 8 – 11 N</small><small class="limit-error" data-limit-error="w-r1"></small></label>
+            <label>Resistencia 2 *<span class="suffix-input"><input id="w-r2" type="number" step="0.01" /><i>N</i></span><small class="limit-line">Rango aceptable: 8 – 11 N</small><small class="limit-error" data-limit-error="w-r2"></small></label>
+            <label>Resistencia 3 *<span class="suffix-input"><input id="w-r3" type="number" step="0.01" /><i>N</i></span><small class="limit-line">Rango aceptable: 8 – 11 N</small><small class="limit-error" data-limit-error="w-r3"></small></label>
           </div>
           <div class="wiz-grid2 wiz-dim">
-            <label>Alto<span class="suffix-input"><input id="w-alto" type="number" step="0.01" placeholder="13.5" /><i>mm</i></span></label>
-            <label>Diámetro<span class="suffix-input"><input id="w-diametro" type="number" step="0.01" placeholder="5.3" /><i>mm</i></span></label>
+            <label>Alto<span class="suffix-input"><input id="w-alto" type="number" step="0.01" placeholder="13.5" /><i>mm</i></span><small class="limit-line">Rango aceptable: 13,0 – 14,0 mm</small><small class="limit-error" data-limit-error="w-alto"></small></label>
+            <label>Diámetro<span class="suffix-input"><input id="w-diametro" type="number" step="0.01" placeholder="5.3" /><i>mm</i></span><small class="limit-line">Rango aceptable: 5,0 – 5,5 mm</small><small class="limit-error" data-limit-error="w-diametro"></small></label>
           </div>
           <div class="wiz-actions">
             <button type="button" class="btn btn-outline" id="w-volver-2">Volver</button>
@@ -320,6 +320,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="js/app.js?v=ens1"></script>
+  <script src="js/app.js?v=ensayo1"></script>
 </body>
 </html>
