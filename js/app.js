@@ -139,8 +139,8 @@
       label: "AUDITORÍAS",
       title: "Planificación de auditorías",
       desc: "Consulte el cronograma de auditorías, su alcance y el estado de ejecución de cada una.",
-      kpi: ["Auditorías", "Ejecutadas", "Programadas"],
-      status: { ok: "Ejecutada", warn: "Programada", info: "En curso" },
+      kpi: ["Auditorías", "Realizadas", "Programadas"],
+      status: { ok: "Realizada", warn: "Programada", info: "Parcial" },
       columns: ["Código", "Alcance", "Fecha", "Auditor", "Estado"],
       rows: [
         ["AUD-2026-001", "Laboratorio de ensayos físicos", "12/03/2026", "M. Rojas", "warn"],
@@ -589,7 +589,7 @@
           </div>
           <select id="table-status" aria-label="Filtrar por estado">${statusOptions}</select>
           <button class="btn btn-ghost" id="export-csv" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 7v2h10v-2H7Zm0 4v2h7v-2H7Z"/></svg>
+            <img src="assets/icons/fa-download.svg" alt="" />
             Exportar CSV
           </button>
           <button class="btn btn-ghost" id="print-section" type="button">
@@ -691,7 +691,7 @@
         const st = STATUS[r[4]] || STATUS.info;
         return `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td>
           <td><span class="badge ${st.cls}">${esc(s.status[r[4]] || st.label)}</span></td>
-          <td><button type="button" class="btn-download" data-pdf="${esc(r[0])}">Descargar PDF</button></td></tr>`;
+          <td><button type="button" class="btn-download" data-pdf="${esc(r[0])}"><img src="assets/icons/fa-file-arrow-down.svg" alt="" /> Descargar PDF</button></td></tr>`;
       }).join("") : `<tr><td colspan="6" class="empty-cell">No se encontraron ET.</td></tr>`;
       document.querySelectorAll("[data-pdf]").forEach((b) => b.addEventListener("click", () => downloadPdf(b.dataset.pdf)));
     };
@@ -890,8 +890,8 @@
     ok: "Conforme", nc: "No conforme", obs: "Observación", na: "No aplica",
     76: "Insatisfactorio (76)", 86: "Bueno (86)", 96: "Muy bueno (96)", 100: "Excelente (100)"
   };
-  const THUMB_DOWN = `<svg class="thumb-icon bad" viewBox="0 0 24 24" aria-label="Por debajo de lo aceptable"><path d="M22 4h-9a2 2 0 0 0-2 2v6c0 1.1.9 2 2 2h2.6l-1 5.3a2 2 0 0 0 1 2.3l1.4.8a2 2 0 0 0 2.4-.4l4.7-5.5A2 2 0 0 0 22 15V4Zm-2 11-4.7 5.5-1.4-.8 1-5.3H11V6h9v9ZM2 4h6v12H2V4Z"/></svg>`;
-  const THUMB_UP = `<svg class="thumb-icon ok" viewBox="0 0 24 24" aria-label="Conforme"><path d="M2 20h6V8H2v12Zm20-9a2 2 0 0 0-2-2h-6.2l.9-4.3A2 2 0 0 0 12.8 2L12 2.4a2 2 0 0 0-1 2.3L12 10H8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h11.5a2 2 0 0 0 2-1.6l1.3-7A2 2 0 0 0 22 11Z"/></svg>`;
+  const THUMB_DOWN = `<span class="thumb-icon bad" role="img" aria-label="Por debajo de lo aceptable"></span>`;
+  const THUMB_UP = `<span class="thumb-icon ok" role="img" aria-label="Conforme"></span>`;
   const resultIcon = (result) => isNc(result) ? THUMB_DOWN : (isOk(result) ? THUMB_UP : "");
 
   const is5S = () => !!(currentRunAudit && currentRunAudit[0].indexOf("028") !== -1);
@@ -972,7 +972,7 @@
     $("audit-run-content").innerHTML = `
       <div class="audit-run-head">
         <div><h1>${esc(row[0])}</h1><p>${esc(row[1])} · ${esc(row[2])} · Auditor: ${esc(row[3])}</p></div>
-        <button type="button" class="btn btn-outline" id="run-pdf">Descargar PDF</button>
+        <button type="button" class="btn btn-outline" id="run-pdf"><img src="assets/icons/fa-file-arrow-down.svg" alt="" /> Descargar PDF</button>
       </div>
       <div class="run-progress">
         <div class="run-progress-label">
@@ -1002,7 +1002,7 @@
                 <select data-result="${key}">${options.map(([v, l]) => `<option value="${v}"${a.result === v ? " selected" : ""}>${l}</option>`).join("")}</select>
                 <div class="evidence">
                   <button type="button" class="evidence-btn" data-capture="${key}" title="Capturar evidencia">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7.5 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.5L15 4H9Zm3 13a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/></svg>
+                    <img src="assets/icons/fa-camera.svg" alt="" />
                   </button>
                   <input type="file" accept="image/*" capture="environment" data-file="${key}" hidden />
                   ${a.photo ? `<img class="evidence-preview" src="${a.photo}" alt="Evidencia" />` : ""}
@@ -1121,7 +1121,7 @@
     $("audit-run-content").innerHTML = `
       <div class="audit-run-head">
         <div><h1>Revisión de la auditoría</h1><p>${esc(row[0])} · ${esc(row[1])} · ${esc(row[2])}</p></div>
-        <button type="button" class="btn btn-outline" id="review-pdf">Descargar PDF</button>
+        <button type="button" class="btn btn-outline" id="review-pdf"><img src="assets/icons/fa-file-arrow-down.svg" alt="" /> Descargar PDF</button>
       </div>
       <div class="kpis">
         <div class="kpi info"><span>Preguntas aplicables</span><strong>${applicable}</strong><small>${done} respondidas · ${na} N/A</small></div>
