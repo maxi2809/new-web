@@ -124,7 +124,11 @@
         ["NC-2026-024", "Falta de calibración de balanza", "Laboratorio", "11/03/2026", "pendiente", 80],
         ["NC-2026-025", "Registro incompleto de limpieza", "Producción", "16/03/2026", "esperando", 200],
         ["NC-2026-026", "Etiquetado incorrecto de muestras", "Laboratorio", "21/03/2026", "verificada", 50],
-        ["NC-2026-027", "Sobrepeso en lote de despacho", "Logística", "25/03/2026", "cerrada", 30]
+        ["NC-2026-027", "Sobrepeso en lote de despacho", "Logística", "25/03/2026", "cerrada", 30],
+        ["NC-2026-028", "Control de temperatura en cocinador", "Producción", "28/03/2026", "pendiente", 60],
+        ["NC-2026-029", "Falta de registro de limpieza Nave 2", "Producción", "30/03/2026", "pendiente", 45],
+        ["NC-2026-030", "Desvío de peso en empaque", "Producción", "01/04/2026", "pendiente", 90],
+        ["NC-2026-031", "Etiqueta de lote ilegible", "Producción", "03/04/2026", "pendiente", 35]
       ]
     },
     datos: {
@@ -1353,12 +1357,27 @@
         <div class="chart-legend"><span class="legend-bars"></span> NC por fecha <span class="legend-line"></span> Tendencia</div>
       </div>`;
 
+    const savedByCode = {};
+    saved.forEach((s) => { savedByCode[s.code] = s; });
+    const dispByCode = ncDispositions();
+    const treatmentOf = (code) => {
+      const s = savedByCode[code];
+      if (!s) return "—";
+      return `${s.action || "—"}${s.responsable ? " · " + s.responsable : ""}${s.fechaCumplimiento ? " · " + s.fechaCumplimiento : ""}${s.file ? " · Adjunto" : ""}`;
+    };
+    const dispositionOf = (code) => {
+      const d = dispByCode[code];
+      if (!d) return "—";
+      const parts = NC_DISPOSITIONS.filter((x) => Number(d[x.key]) > 0).map((x) => x.label.split(" ")[0] + ": " + d[x.key]);
+      return parts.length ? parts.join(", ") : "—";
+    };
+
     const ncTable = (list, selectable, extraHead, extraCell) => `
-      <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Área</th><th>Fecha</th><th>Cantidad</th><th>Estado</th>${extraHead || ""}</tr></thead><tbody>
+      <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Área</th><th>Fecha</th><th>Cantidad</th><th>Estado</th><th>Tratamiento</th><th>Cantidades dispuestas</th>${extraHead || ""}</tr></thead><tbody>
       ${list.length ? list.map((r, i) => {
         const st = SECTIONS.nc.status[ncStatus(r[0])] || { label: ncStatus(r[0]), cls: "info" };
-        return `<tr${selectable ? ` class="nc-row" data-nc="${i}"` : ""}><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[5]} und</td><td><span class="badge ${st.cls}">${esc(st.label)}</span></td>${extraCell ? extraCell(r) : ""}</tr>`;
-      }).join("") : `<tr><td colspan="${extraHead ? 7 : 6}" class="empty-cell">No hay NC en este estado.</td></tr>`}
+        return `<tr${selectable ? ` class="nc-row" data-nc="${i}"` : ""}><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[5]} und</td><td><span class="badge ${st.cls}">${esc(st.label)}</span></td><td class="nc-cell-small">${esc(treatmentOf(r[0]))}</td><td class="nc-cell-small">${esc(dispositionOf(r[0]))}</td>${extraCell ? extraCell(r) : ""}</tr>`;
+      }).join("") : `<tr><td colspan="${extraHead ? 9 : 8}" class="empty-cell">No hay NC en este estado.</td></tr>`}
       </tbody></table></div>`;
 
     const dispositionPanel = `
@@ -1370,9 +1389,15 @@
             ${NC_DISPOSITIONS.map((d) => `<label class="disp-item"><img src="assets/icons/${d.icon}" alt="" /><span>${esc(d.label)}</span><input type="number" min="0" data-disp="${d.key}" placeholder="0" /></label>`).join("")}
           </div>
           <div class="nc-form" style="padding-top:16px">
-            <label for="nc-accion">Acción correctiva</label>
-            <textarea id="nc-accion" placeholder="Describa la acción correctiva a realizar"></textarea>
-            <label for="nc-archivo">Adjuntar archivo</label>
+            <label for="nc-causas">Análisis de las causas</label>
+            <textarea id="nc-causas" placeholder="Describa las causas que originaron la no conformidad"></textarea>
+            <label for="nc-accion">Tratamiento</label>
+            <textarea id="nc-accion" placeholder="Describa el tratamiento propuesto"></textarea>
+            <div class="nc-form-row">
+              <label for="nc-responsable">Responsable<input type="text" id="nc-responsable" placeholder="Nombre del responsable" /></label>
+              <label for="nc-fecha-cump">Fecha de cumplimiento<input type="date" id="nc-fecha-cump" /></label>
+            </div>
+            <label for="nc-archivo">Adjunto del tratamiento</label>
             <input type="file" id="nc-archivo" />
             <div class="nc-form-actions">
               <button type="button" class="btn btn-ghost" id="nc-guardar">Guardar</button>
@@ -1394,11 +1419,11 @@
       }
 
       if (ncTab === "verificada") {
-        const treated = saved.map((s) => [s.code, s.action, s.file || "—", s.date]);
+        const treated = saved.map((s) => [s.code, s.causas || "—", s.action || "—", s.responsable || "—", s.fechaCumplimiento || "—", s.file || "—", dispositionOf(s.code)]);
         html += `<div class="panel" style="margin-top:20px">
           <div class="panel-head"><h3>NC Tratadas</h3><p>${treated.length} registros</p></div>
-          <div class="table-wrap"><table><thead><tr><th>Código</th><th>Acción correctiva</th><th>Archivo</th><th>Fecha</th></tr></thead><tbody>
-          ${treated.length ? treated.map((r) => `<tr>${r.map((c, i) => `<td>${i === 0 ? "<b>" + esc(c) + "</b>" : esc(c)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="4" class="empty-cell">Aún no hay NC verificadas.</td></tr>`}
+          <div class="table-wrap"><table><thead><tr><th>Código</th><th>Causas</th><th>Tratamiento</th><th>Responsable</th><th>Cumplimiento</th><th>Adjunto</th><th>Cantidades</th></tr></thead><tbody>
+          ${treated.length ? treated.map((r) => `<tr>${r.map((c, i) => `<td class="${i === 0 ? "" : "nc-cell-small"}">${i === 0 ? "<b>" + esc(c) + "</b>" : esc(c)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="7" class="empty-cell">Aún no hay NC verificadas.</td></tr>`}
           </tbody></table></div>
         </div>`;
       }
@@ -1442,7 +1467,11 @@
           $("nc-disposition").hidden = false;
           const existing = ncDispositions()[r[0]] || {};
           document.querySelectorAll("[data-disp]").forEach((i) => { i.value = existing[i.dataset.disp] || ""; });
-          $("nc-accion").value = "";
+          const prev = saved.filter((s) => s.code === r[0]).pop() || {};
+          $("nc-causas").value = prev.causas || "";
+          $("nc-accion").value = prev.action || "";
+          $("nc-responsable").value = prev.responsable || "";
+          $("nc-fecha-cump").value = prev.fechaCumplimiento || "";
           $("nc-archivo").value = "";
           computeRestante();
         });
@@ -1451,8 +1480,16 @@
       const persist = (enviar) => {
         if (ncSelected < 0) { toast("Seleccione una NC pendiente.", true); return; }
         const r = pending[ncSelected];
+        const causas = $("nc-causas").value.trim();
         const action = $("nc-accion").value.trim();
-        if (!action) { toast("Ingrese la acción correctiva.", true); return; }
+        const responsable = $("nc-responsable").value.trim();
+        const fechaCumplimiento = $("nc-fecha-cump").value;
+        const file = $("nc-archivo").files[0] ? $("nc-archivo").files[0].name : "";
+        if (!causas) { toast("Ingrese el análisis de las causas.", true); return; }
+        if (!action) { toast("Ingrese el tratamiento propuesto.", true); return; }
+        if (!responsable) { toast("Ingrese el responsable.", true); return; }
+        if (!fechaCumplimiento) { toast("Ingrese la fecha de cumplimiento.", true); return; }
+        if (enviar && !file) { toast("Adjunte el archivo del tratamiento para enviar a verificación.", true); return; }
         const cantidades = {};
         let sum = 0;
         document.querySelectorAll("[data-disp]").forEach((i) => {
@@ -1461,8 +1498,7 @@
         });
         if (sum > Number(r[5])) { toast("Las cantidades superan el total de la NC.", true); return; }
         saved.push({
-          code: r[0], action,
-          file: $("nc-archivo").files[0] ? $("nc-archivo").files[0].name : "",
+          code: r[0], causas, action, responsable, fechaCumplimiento, file,
           date: new Date().toLocaleDateString("es-ES"),
           estado: enviar ? "Esperando verificación" : "Guardado",
           cantidades

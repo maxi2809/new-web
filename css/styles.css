@@ -703,6 +703,9 @@ th.sortable.desc::after { content: " ↓"; opacity: 1; color: var(--green); }
 .nc-form input[type="file"] { font-size: 12px; }
 .nc-form .btn { justify-self: start; }
 .nc-form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.nc-form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.nc-form-row label { display: flex; flex-direction: column; gap: 5px; }
+.nc-cell-small { font-size: 11px; color: #6b7a8d; max-width: 220px; }
 
 .download-overlay { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: rgba(9, 24, 43, .55); backdrop-filter: blur(3px); }
 .download-overlay[hidden] { display: none; }
