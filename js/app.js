@@ -145,7 +145,7 @@
       rows: [
         ["AUD-2026-001", "Laboratorio de ensayos físicos", "12/03/2026", "M. Rojas", "warn"],
         ["AUD-2026-002", "Área de producción", "19/03/2026", "C. Vargas", "info"],
-        ["AUD-2026-003", "Almacén y distribución", "26/03/2026", "J. Paredes", "ok"]
+        ["AUD-2026-028", "Auditoría IPP SPAC N° 28 — Línea 2 · 5S", "10/12/2026", "Administrador del Sistema", "ok"]
       ]
     }
   };
@@ -802,7 +802,40 @@
       { text: "¿El conductor presenta credencial vigente?", criteria: "Licencia y autorización vigentes." }
     ] }
   ];
+
+  /* Plantilla 5S según PDF "Auditoría IPP SPAC N° 28" */
+  const AUDIT_CATEGORIES_5S = [
+    { name: "Información (1,0)", questions: [
+      { text: "P1 — Datos generales de la auditoría", criteria: "Línea 2 · Auditoría 5S · Fecha y responsables" },
+      { text: "P2 — Equipo de auditoría", criteria: "Líder, integrantes y acompañantes identificados" },
+      { text: "P3 — Alcance del sector evaluado", criteria: "Sector y fecha/hora de la auditoría definidos" }
+    ] },
+    { name: "1S - CLASIFICAR (1,0)", questions: [
+      { text: "¿Existen materiales innecesarios acumulados en el sector xxxxx?", criteria: "Sólo lo necesario y en la cantidad correcta" },
+      { text: "¿Existen materiales innecesarios acumulados en el sector yyyyy?", criteria: "Sólo lo necesario y en la cantidad correcta" },
+      { text: "¿Existen materiales innecesarios acumulados en el sector zzzzz?", criteria: "Sólo lo necesario y en la cantidad correcta" }
+    ] },
+    { name: "2S - ORDENAR (1,0)", questions: [
+      { text: "¿Hay materiales fuera de su lugar y/o sin identificar en el sector xxxxx?", criteria: "Un lugar para cada cosa y cada cosa en su lugar" },
+      { text: "¿Hay materiales fuera de su lugar y/o sin identificar en el sector yyyyy?", criteria: "Un lugar para cada cosa y cada cosa en su lugar" },
+      { text: "¿Hay materiales fuera de su lugar y/o sin identificar en el sector zzzz?", criteria: "Un lugar para cada cosa y cada cosa en su lugar" }
+    ] },
+    { name: "3S - LIMPIAR / REPARAR (1,0)", questions: [
+      { text: "¿Existen instalaciones/materiales con falta de higiene y/o mantenimiento en el sector xxxx?", criteria: "Un buen ambiente de trabajo" },
+      { text: "¿Existen instalaciones/materiales con falta de higiene y/o mantenimiento en el sector yyyyy?", criteria: "Un buen ambiente de trabajo" },
+      { text: "¿Existen instalaciones/materiales con falta de higiene y/o mantenimiento en el sector zzzz?", criteria: "Un buen ambiente de trabajo" }
+    ] }
+  ];
+
+  const RESULT_OPTIONS_DEFAULT = [["", "Sin resultado"], ["ok", "Conforme"], ["nc", "No conforme"], ["obs", "Observación"], ["na", "No aplica"]];
+  const RESULT_OPTIONS_5S = [
+    ["", "Sin resultado"], ["76", "Insatisfactorio (76)"], ["86", "Bueno (86)"],
+    ["96", "Muy bueno (96)"], ["100", "Excelente (100)"], ["na", "No aplica"]
+  ];
+
   let currentRunAudit = null;
+  let activeCategories = AUDIT_CATEGORIES;
+  let activeOptions = RESULT_OPTIONS_DEFAULT;
   let runAnswers = {};
 
   function renderAuditorias() {
@@ -845,15 +878,25 @@
   function openAuditRun(code) {
     currentRunAudit = SECTIONS.auditorias.rows.find((r) => r[0] === code);
     if (!currentRunAudit) return;
+    activeCategories = is5S() ? AUDIT_CATEGORIES_5S : AUDIT_CATEGORIES;
+    activeOptions = is5S() ? RESULT_OPTIONS_5S : RESULT_OPTIONS_DEFAULT;
     try { runAnswers = JSON.parse(sessionStorage.getItem("web_audit_run_" + code) || "{}") || {}; }
     catch (e) { runAnswers = {}; }
     renderAuditRun();
     showView("audit-run");
   }
 
-  const RESULT_LABELS = { ok: "Conforme", nc: "No conforme", obs: "Observación", na: "No aplica" };
+  const RESULT_LABELS = {
+    ok: "Conforme", nc: "No conforme", obs: "Observación", na: "No aplica",
+    76: "Insatisfactorio (76)", 86: "Bueno (86)", 96: "Muy bueno (96)", 100: "Excelente (100)"
+  };
 
-  function totalQuestions() { return AUDIT_CATEGORIES.reduce((n, c) => n + c.questions.length, 0); }
+  const is5S = () => !!(currentRunAudit && currentRunAudit[0].indexOf("028") !== -1);
+  const isOk = (r) => is5S() ? ["86", "96", "100"].indexOf(r) !== -1 : r === "ok";
+  const isNc = (r) => is5S() ? r === "76" : r === "nc";
+  const isNa = (r) => r === "na";
+
+  function totalQuestions() { return activeCategories.reduce((n, c) => n + c.questions.length, 0); }
   function answeredCount() { return Object.values(runAnswers).filter((a) => a && a.result).length; }
 
   function updateProgress() {
@@ -866,14 +909,14 @@
 
   function validateRun() {
     const errors = [];
-    AUDIT_CATEGORIES.forEach((cat, ci) => cat.questions.forEach((q, qi) => {
+    activeCategories.forEach((cat, ci) => cat.questions.forEach((q, qi) => {
       const key = ci + "-" + qi;
       const a = runAnswers[key] || {};
       const tag = `${cat.name} · P${qi + 1}`;
       if (!a.result) { errors.push(tag + ": sin resultado"); return; }
-      if (a.result !== "ok") {
+      if (!isOk(a.result)) {
         if (!(a.note || "").trim()) errors.push(tag + ": falta observación/justificación");
-        if (a.result === "nc") {
+        if (isNc(a.result) && !is5S()) {
           if (!a.severity) errors.push(tag + ": falta severidad");
           if (!(a.action || "").trim()) errors.push(tag + ": falta acción correctiva");
           if (!a.photo) errors.push(tag + ": falta evidencia fotográfica");
@@ -886,7 +929,7 @@
   function renderAuditRun() {
     const row = currentRunAudit;
     const answers = (key) => runAnswers[key] || {};
-    const options = [["", "Sin resultado"], ["ok", "Conforme"], ["nc", "No conforme"], ["obs", "Observación"], ["na", "No aplica"]];
+    const options = activeOptions;
     const sev = [["", "Seleccione severidad"], ["critica", "Crítica"], ["mayor", "Mayor"], ["menor", "Menor"]];
 
     $("audit-run-content").innerHTML = `
@@ -899,14 +942,15 @@
         <div class="run-progress-bar"><i id="run-progress-bar"></i></div>
       </div>
       <div class="panel">
-        ${AUDIT_CATEGORIES.map((cat, ci) => `
+        ${activeCategories.map((cat, ci) => `
           <div class="cat-card">
             <div class="cat-title">${esc(cat.name)}</div>
             ${cat.questions.map((q, qi) => {
               const key = ci + "-" + qi;
               const a = answers(key);
-              const needsNote = a.result && a.result !== "ok";
-              return `<div class="question${needsNote ? " needs-note" : ""}${a.result === "nc" ? " needs-nc" : ""}">
+              const needsNote = a.result && !isOk(a.result);
+              const needsNc = isNc(a.result) && !is5S();
+              return `<div class="question${needsNote ? " needs-note" : ""}${needsNc ? " needs-nc" : ""}">
                 <div class="question-text"><b>PREGUNTA ${qi + 1}</b>${esc(q.text)}<small class="criteria"><b>Criterio:</b> ${esc(q.criteria)}</small></div>
                 <select data-result="${key}">${options.map(([v, l]) => `<option value="${v}"${a.result === v ? " selected" : ""}>${l}</option>`).join("")}</select>
                 <div class="evidence">
@@ -927,6 +971,10 @@
               </div>`;
             }).join("")}
           </div>`).join("")}
+        <div class="general-obs">
+          <label for="run-general">Observaciones generales</label>
+          <textarea id="run-general" placeholder="Observaciones generales de la auditoría...">${esc(runAnswers._general || "")}</textarea>
+        </div>
         <div class="run-footer">
           <button type="button" class="btn btn-ghost" id="run-back">Volver a auditorías</button>
           <button type="button" class="btn btn-primary" id="run-save">Guardar y continuar pendiente</button>
@@ -948,7 +996,7 @@
       runAnswers[key].result = el.value;
       const card = el.closest(".question");
       card.classList.toggle("needs-note", el.value !== "" && el.value !== "ok");
-      card.classList.toggle("needs-nc", el.value === "nc");
+      card.classList.toggle("needs-nc", isNc(el.value) && !is5S());
       updateProgress();
     }));
     bind("note", "note", "input");
@@ -956,6 +1004,7 @@
     bind("responsible", "responsible", "input");
     bind("due", "due", "change");
     bind("action", "action", "input");
+    $("run-general").addEventListener("input", (e) => { runAnswers._general = e.target.value; });
     document.querySelectorAll("[data-capture]").forEach((el) => {
       el.addEventListener("click", () => {
         const input = document.querySelector(`[data-file="${el.dataset.capture}"]`);
@@ -998,16 +1047,16 @@
     const row = currentRunAudit;
     const total = totalQuestions();
     const done = answeredCount();
-    const ok = Object.values(runAnswers).filter((a) => a && a.result === "ok").length;
-    const nc = Object.values(runAnswers).filter((a) => a && a.result === "nc").length;
-    const na = Object.values(runAnswers).filter((a) => a && a.result === "na").length;
+    const ok = Object.values(runAnswers).filter((a) => a && isOk(a.result)).length;
+    const nc = Object.values(runAnswers).filter((a) => a && isNc(a.result)).length;
+    const na = Object.values(runAnswers).filter((a) => a && isNa(a.result)).length;
     const applicable = total - na;
     const pct = applicable ? Math.round((ok / applicable) * 100) : 0;
 
-    const detail = AUDIT_CATEGORIES.map((cat, ci) => cat.questions.map((q, qi) => {
+    const detail = activeCategories.map((cat, ci) => cat.questions.map((q, qi) => {
       const a = runAnswers[ci + "-" + qi] || {};
       return `<tr><td>${esc(cat.name)}</td><td>${esc(q.text)}</td><td>${esc(RESULT_LABELS[a.result] || "—")}</td>
-        <td>${esc(a.note || "—")}</td><td>${a.result === "nc" ? esc(a.severity || "") + " · " + esc(a.action || "") : "—"}</td>
+        <td>${esc(a.note || "—")}</td><td>${isNc(a.result) && !is5S() ? esc(a.severity || "") + " · " + esc(a.action || "") : "—"}</td>
         <td>${a.photo ? "Sí" : "No"}</td></tr>`;
     }).join("")).join("");
 
@@ -1019,16 +1068,16 @@
       <div class="kpis">
         <div class="kpi info"><span>Preguntas aplicables</span><strong>${applicable}</strong><small>${done} respondidas · ${na} N/A</small></div>
         <div class="kpi ok"><span>Conforme</span><strong>${ok}</strong><small>Cumplimiento ${pct}%</small></div>
-        <div class="kpi warn"><span>No conforme</span><strong>${nc}</strong><small>Con acción correctiva</small></div>
+        <div class="kpi warn"><span>No conforme</span><strong>${nc}</strong><small>${is5S() ? "Insatisfactorio (76)" : "Con acción correctiva"}</small></div>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Resumen por categoría</h3></div>
         <div class="table-wrap"><table><thead><tr><th>Categoría</th><th>Aplicables</th><th>Conforme</th><th>NC</th><th>Cumplimiento</th></tr></thead><tbody>
-        ${AUDIT_CATEGORIES.map((cat, ci) => {
+        ${activeCategories.map((cat, ci) => {
           const qs = cat.questions.map((q, qi) => runAnswers[ci + "-" + qi] || {});
-          const cok = qs.filter((a) => a.result === "ok").length;
-          const cnc = qs.filter((a) => a.result === "nc").length;
-          const cna = qs.filter((a) => a.result === "na").length;
+          const cok = qs.filter((a) => isOk(a.result)).length;
+          const cnc = qs.filter((a) => isNc(a.result)).length;
+          const cna = qs.filter((a) => isNa(a.result)).length;
           const cap = qs.length - cna;
           return `<tr><td><b>${esc(cat.name)}</b></td><td>${cap}</td><td>${cok}</td><td>${cnc}</td><td>${cap ? Math.round((cok / cap) * 100) : 0}%</td></tr>`;
         }).join("")}
@@ -1050,12 +1099,12 @@
   function buildAuditReport() {
     const row = currentRunAudit;
     const total = totalQuestions();
-    const ok = Object.values(runAnswers).filter((a) => a && a.result === "ok").length;
-    const nc = Object.values(runAnswers).filter((a) => a && a.result === "nc").length;
-    const na = Object.values(runAnswers).filter((a) => a && a.result === "na").length;
+    const ok = Object.values(runAnswers).filter((a) => a && isOk(a.result)).length;
+    const nc = Object.values(runAnswers).filter((a) => a && isNc(a.result)).length;
+    const na = Object.values(runAnswers).filter((a) => a && isNa(a.result)).length;
     const applicable = total - na;
 
-    const categories = AUDIT_CATEGORIES.map((cat, ci) => `
+    const categories = activeCategories.map((cat, ci) => `
       <div class="rep-block">
         <h3>${esc(cat.name)}</h3>
         ${cat.questions.map((q, qi) => {
@@ -1073,9 +1122,9 @@
       </div>`).join("");
 
     const actions = [];
-    AUDIT_CATEGORIES.forEach((cat, ci) => cat.questions.forEach((q, qi) => {
+    activeCategories.forEach((cat, ci) => cat.questions.forEach((q, qi) => {
       const a = runAnswers[ci + "-" + qi] || {};
-      if (a.result === "nc") actions.push({ cat: cat.name, q: qi + 1, text: q.text, a });
+      if (isNc(a.result) && !is5S()) actions.push({ cat: cat.name, q: qi + 1, text: q.text, a });
     }));
     const actionsHtml = actions.length ? actions.map((x) => `
       <div class="rep-action">
@@ -1085,18 +1134,26 @@
         <div>Acción solicitada: ${esc(x.a.action || "—")}</div>
       </div>`).join("") : `<p>No se solicitaron acciones correctivas.</p>`;
 
+    const actionsBlock = is5S()
+      ? `<div class="rep-block"><h3>Observaciones generales</h3><p>${esc(runAnswers._general || "—")}</p></div>`
+      : `<div class="rep-block"><h3>Acciones solicitadas</h3>${actionsHtml}</div>`;
+    const signatures = is5S()
+      ? `Firma Auditado: ______________________ &nbsp;&nbsp; Firma Auditor: ______________________`
+      : `Firma del auditor: ______________________ &nbsp;&nbsp; Responsable del área: ______________________`;
+
     return `<h1>Informe final de auditoría ${esc(row[0])}</h1>
       <div class="rep-meta">
         <p><b>Alcance:</b> ${esc(row[1])}</p>
         <p><b>Fecha:</b> ${esc(row[2])}</p>
         <p><b>Responsable auditor:</b> ${esc(row[3])}</p>
+        ${is5S() ? `<p><b>Equipo:</b> Líder: ______________________ &nbsp; Integrante: ______________________ &nbsp; Acompañantes: ______________________</p>` : ""}
       </div>
       <div class="rep-block"><h3>Informe final</h3>
-        <p>Se revisaron ${total} preguntas distribuidas en ${AUDIT_CATEGORIES.length} categorías (${applicable} aplicables, ${na} no aplica). Resultados: ${ok} conformes y ${nc} no conformes (${applicable ? Math.round((ok / applicable) * 100) : 0}% de cumplimiento sobre preguntas aplicables).</p>
+        <p>Se revisaron ${total} preguntas distribuidas en ${activeCategories.length} categorías (${applicable} aplicables, ${na} no aplica). Resultados: ${ok} conformes y ${nc} no conformes (${applicable ? Math.round((ok / applicable) * 100) : 0}% de cumplimiento sobre preguntas aplicables).</p>
       </div>
       <div class="rep-block"><h3>Detalle de categorías, preguntas y resultados</h3>${categories}</div>
-      <div class="rep-block"><h3>Acciones solicitadas</h3>${actionsHtml}</div>
-      <p class="report-sign">Firma del auditor: ______________________ &nbsp;&nbsp; Responsable del área: ______________________</p>`;
+      ${actionsBlock}
+      <p class="report-sign">${signatures}</p>`;
   }
 
   function downloadAuditPdf() {

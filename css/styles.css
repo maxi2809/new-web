@@ -587,6 +587,9 @@ th.sortable.desc::after { content: " ↓"; opacity: 1; color: var(--green); }
 }
 .evidence-btn svg { width: 22px; height: 22px; }
 .evidence-preview { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); }
+.general-obs { padding: 18px 20px 0; }
+.general-obs label { display: block; font-size: 12px; font-weight: 700; color: #5b7f96; margin-bottom: 7px; }
+.general-obs textarea { width: 100%; min-height: 70px; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 13px; resize: vertical; }
 .run-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 26px; }
 
 /* ---------- Auditorías: estados, detalle y pirámide ---------- */
